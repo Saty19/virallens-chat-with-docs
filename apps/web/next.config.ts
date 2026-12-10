@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
   },
   poweredByHeader: false,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default nextConfig;
