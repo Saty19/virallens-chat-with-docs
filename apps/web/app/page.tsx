@@ -54,7 +54,10 @@ export default function Home() {
     setSelected((s) => new Set([...s].filter((id) => documents.some((d) => d.id === id))));
   }, [documents]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages, asking]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect must return nothing or a cleanup function.
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, asking]);
 
   async function openConversation(id: string) {
     setConversationId(id);
