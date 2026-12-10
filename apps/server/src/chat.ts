@@ -81,8 +81,19 @@ export async function ask(
     } else if (!ctx.llm) {
       // Only quote passages that clear the evidence bar on their own.
       const strong = ctx.reranker ? passages.filter((p) => p.score >= ctx.reranker!.minScore) : passages;
-      const top = strong.slice(0, 3);
-      const excerpts = await Promise.all(top.map((p) => focusPassage(ctx.reranker, question, p.content)));
+      // Overlapping chunks often yield the same excerpt; show each quote once.
+      const top: typeof strong = [];
+      const excerpts: string[] = [];
+      const shown = new Set<string>();
+      for (const p of strong) {
+        if (top.length === 3) break;
+        const excerpt = await focusPassage(ctx.reranker, question, p.content);
+        const lines = excerpt.split("\n").filter((l) => l !== "…" && l.trim());
+        if (lines.filter((l) => shown.has(l)).length * 2 >= lines.length) continue;
+        lines.forEach((l) => shown.add(l));
+        top.push(p);
+        excerpts.push(excerpt);
+      }
       answer = extractiveAnswer(top, excerpts);
       contextDocs = answer.citations.map((c) => c.documentId);
     } else {

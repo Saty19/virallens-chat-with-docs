@@ -10,7 +10,13 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Uploads go through the /api proxy; allow a bit more than the server's MAX_UPLOAD_MB (25 MB)
+    // so the server, not the proxy, rejects oversized files with a readable error.
+    proxyClientMaxBodySize: "30mb",
+    proxyTimeout: 120_000, // answers from a hosted model can take a while
+  },
 };
 
 export default nextConfig;
