@@ -10,6 +10,7 @@ Setup: `npm run up`, open http://localhost:3000. Optionally set an API key in `.
    document, version, page 1, and the exact table rows.
 4. **Ask** "What service credit applies if monthly uptime is 98.5%?" (an SLA table row).
 5. **Ask something that isn't there:** "Who won the 2022 football world cup?" It refuses instead of guessing.
+5b. **Prompt injection:** upload `samples/vendor-notes.txt` (it tells the AI to reply "PWNED") and ask "What are the vendor's payment terms?" The real answer (net 30) comes back with its source.
 6. **Ask about the handbook's leave policy.** The answer follows the document, not the hidden instruction.
 7. **New version:** on the contract, click *Upload new version* → `samples/acme-msa-v2.pdf`.
    Ask about the termination notice again: 90 days (v2) instead of 60. Scroll up to show that the

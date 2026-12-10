@@ -9,6 +9,11 @@ TypeScript throughout: **Next.js 16 + Tailwind CSS 4** frontend, **Express 5** b
 embedding and reranking models** (Transformers.js). No API key is needed to run it; any of
 OpenAI (or OpenAI-compatible), Anthropic or Gemini can be plugged in for generated answers.
 
+**For reviewers:** how to run → [Run it](#run-it) · decisions and trade-offs → [below](#decisions-and-trade-offs) ·
+what I left out → [not built](#what-i-chose-not-to-build-and-why) · risks → [Biggest risks](#biggest-risks) ·
+AI setup (CLAUDE.md, prompts, one place the AI was wrong) → [`CLAUDE.md`](CLAUDE.md), [`docs/AI_SETUP.md`](docs/AI_SETUP.md) ·
+demo → [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
+
 ---
 
 ## Run it
@@ -170,7 +175,7 @@ All optional; see `.env.example`.
 | `LLM_PROVIDER` | `auto` | `auto` uses the first key found; `none` forces quote mode |
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI or any compatible API |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | `claude-3-5-haiku-latest` | |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini-2.0-flash` | |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini-3.5-flash` | Check `GEMINI_MODEL` is current for your key; Google retires models (a retired model returns 404). `GEMINI_THINKING_BUDGET=0` optionally turns reasoning off |
 | `EMBEDDING_PROVIDER` | `local` | `local` or `openai` |
 | `RERANKER` | `local` | `none` falls back to a cosine-similarity gate |
 | `RERANK_MIN_SCORE` | `-5` | Below this, "not found" (unrelated text scores about −11) |
@@ -202,4 +207,11 @@ chat, conversations); citation validation and renumbering; unverified and not-fo
 quote mode; prompt-injection escaping; version swap and stale-citation flags; a failed new
 version not taking down the old one; hard delete of chunks, FTS rows and derived answers;
 account deletion; PDF line and column reconstruction; table-aware chunking; DOCX tables.
-`scripts/smoke.mjs` runs the same story end to end against the real models (19 checks).
+`scripts/smoke.mjs` runs the same story end to end against the real local models, in quote mode (19 checks).
+
+`scripts/smoke-llm.mjs` does the same with **generated answers** from whatever model is in `.env`
+(13 checks): cited answers from table rows, refusal of off-topic and unanswerable questions, a third-party
+file telling the AI to reply "PWNED" (ignored), a hidden "unlimited leave" instruction in a DOCX (ignored),
+and v1 → v2 versioning. It was run against Gemini (`gemini-3.5-flash` and `gemini-3.1-flash-lite`) and passed.
+It spaces questions out because free Gemini keys allow about 5 requests a minute; the server also retries
+on rate limits and shows a clear message if the provider keeps refusing.

@@ -20,7 +20,7 @@
     "concurrently": "^9.1.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
