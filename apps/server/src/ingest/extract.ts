@@ -81,7 +81,9 @@ export function layoutLines(items: PdfTextItem[]): string[] {
       const x = it.transform[4];
       if (prevEnd !== null) {
         const gap = x - prevEnd;
-        if (gap > row.size * 1.5) line += " | ";
+        // pdf.js already merges a run of words into one fragment, so a gap between fragments on
+        // the same line is a layout break. Anything wider than ~2 spaces is treated as a column.
+        if (gap > row.size * 0.4) line += " | ";
         else if (gap > row.size * 0.15 && !line.endsWith(" ") && !it.str.startsWith(" ")) line += " ";
       }
       line += it.str;
@@ -100,6 +102,10 @@ async function extractDocx(buf: Buffer): Promise<string> {
 export function htmlToText(html: string): string {
   return decodeEntities(
     html
+      // mammoth wraps cell text in <p>; flatten each cell to one line so a row stays one line.
+      .replace(/<(td|th)([^>]*)>([\s\S]*?)<\/\1>/gi, (_m, tag: string, attrs: string, inner: string) =>
+        `<${tag}${attrs}>${inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}</${tag}>`,
+      )
       .replace(/<\/(td|th)>\s*<(td|th)[^>]*>/gi, " | ")
       .replace(/<\/tr>/gi, "\n")
       .replace(/<br\s*\/?>/gi, "\n")

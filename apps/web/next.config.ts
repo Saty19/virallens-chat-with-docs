@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const apiUrl = process.env.API_URL ?? "http://localhost:4000";
+const apiUrl = process.env.API_URL || "http://localhost:4000";
 
 const nextConfig: NextConfig = {
   // The browser only ever talks to this origin; /api is proxied to the Express server.

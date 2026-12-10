@@ -15,7 +15,7 @@ describe("PDF layout", () => {
       item("Revenue", 200, 700),
       item("3.1M", 200, 680.6),
       item("Plain sentence", 50, 720),
-      item("continues here", 125, 720),
+      item("continues here", 122.5, 720),
     ]);
     expect(lines).toEqual(["Plain sentence continues here", "Quarter | Revenue", "Q2 | 3.1M"]);
   });
@@ -46,8 +46,8 @@ describe("chunking", () => {
 
 describe("docx tables", () => {
   it("turns HTML tables into pipe rows", () => {
-    expect(htmlToText("<p>Fees</p><table><tr><td>Plan</td><td>Price</td></tr><tr><td>Pro</td><td>&amp;10</td></tr></table>")).toBe(
-      "Fees\nPlan | Price\nPro | &10",
+    expect(htmlToText("<p>Fees</p><table><tr><td>Plan</td><td>Price</td></tr><tr><td><p>Pro</p></td><td><p>&amp;10</p><p>/mo</p></td></tr></table>")).toBe(
+      "Fees\nPlan | Price\nPro | &10 /mo",
     );
   });
 });
