@@ -1,0 +1,79 @@
+import { config } from "../config.js";
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface LLM {
+  id: string;
+  complete(system: string, messages: ChatMessage[]): Promise<string>;
+}
+
+async function post(url: string, headers: Record<string, string>, body: unknown) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new Error(`LLM request failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
+  return res.json() as Promise<any>;
+}
+
+/** OpenAI and every OpenAI-compatible API (Groq, OpenRouter, Together, xAI, Ollama...) via OPENAI_BASE_URL. */
+function openai(): LLM {
+  return {
+    id: `openai:${config.OPENAI_MODEL}`,
+    async complete(system, messages) {
+      const json = await post(
+        `${config.OPENAI_BASE_URL}/chat/completions`,
+        { authorization: `Bearer ${config.OPENAI_API_KEY}` },
+        { model: config.OPENAI_MODEL, temperature: 0, messages: [{ role: "system", content: system }, ...messages] },
+      );
+      return json.choices?.[0]?.message?.content ?? "";
+    },
+  };
+}
+
+function anthropic(): LLM {
+  return {
+    id: `anthropic:${config.ANTHROPIC_MODEL}`,
+    async complete(system, messages) {
+      const json = await post(
+        "https://api.anthropic.com/v1/messages",
+        { "x-api-key": config.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
+        { model: config.ANTHROPIC_MODEL, max_tokens: 1200, temperature: 0, system, messages },
+      );
+      return (json.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
+    },
+  };
+}
+
+function gemini(): LLM {
+  return {
+    id: `gemini:${config.GEMINI_MODEL}`,
+    async complete(system, messages) {
+      const json = await post(
+        `https://generativelanguage.googleapis.com/v1beta/models/${config.GEMINI_MODEL}:generateContent`,
+        { "x-goog-api-key": config.GEMINI_API_KEY! },
+        {
+          systemInstruction: { parts: [{ text: system }] },
+          contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+          generationConfig: { temperature: 0 },
+        },
+      );
+      return (json.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+    },
+  };
+}
+
+/** Returns null when no model is configured; the app then runs in extractive (quote-only) mode. */
+export function createLLM(): LLM | null {
+  const p = config.LLM_PROVIDER;
+  if (p === "none") return null;
+  if (p === "openai" || (p === "auto" && config.OPENAI_API_KEY)) return config.OPENAI_API_KEY || config.OPENAI_BASE_URL.includes("localhost") ? openai() : null;
+  if (p === "anthropic" || (p === "auto" && config.ANTHROPIC_API_KEY)) return config.ANTHROPIC_API_KEY ? anthropic() : null;
+  if (p === "gemini" || (p === "auto" && config.GEMINI_API_KEY)) return config.GEMINI_API_KEY ? gemini() : null;
+  return null;
+}
