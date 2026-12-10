@@ -202,4 +202,4 @@ chat, conversations); citation validation and renumbering; unverified and not-fo
 quote mode; prompt-injection escaping; version swap and stale-citation flags; a failed new
 version not taking down the old one; hard delete of chunks, FTS rows and derived answers;
 account deletion; PDF line and column reconstruction; table-aware chunking; DOCX tables.
-`scripts/smoke.mjs` runs the same story end to end against the real models (24 checks).
+`scripts/smoke.mjs` runs the same story end to end against the real models (19 checks).
