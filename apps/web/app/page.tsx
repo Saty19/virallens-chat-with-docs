@@ -49,6 +49,16 @@ export default function Home() {
     return () => clearInterval(t);
   }, [documents, loadDocuments]);
 
+  // When a version finishes processing, earlier answers that cite the replaced version must be re-flagged.
+  const wasProcessing = useRef(false);
+  useEffect(() => {
+    const processing = documents.some((d) => d.status === "processing");
+    if (wasProcessing.current && !processing && conversationId) {
+      api.messages(conversationId).then((r) => setMessages(r.messages)).catch(handleAuth);
+    }
+    wasProcessing.current = processing;
+  }, [documents, conversationId, handleAuth]);
+
   // Drop selections for documents that disappeared.
   useEffect(() => {
     setSelected((s) => new Set([...s].filter((id) => documents.some((d) => d.id === id))));
