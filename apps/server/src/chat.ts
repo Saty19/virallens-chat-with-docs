@@ -101,8 +101,16 @@ export async function ask(
       answer = await generateAnswer(ctx.llm, question, history, passages);
     }
   } catch (err) {
-    console.error("answer failed:", err instanceof Error ? err.message : err);
-    answer = { content: "Something went wrong while answering. Please try again.", citations: [], status: "error" };
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("answer failed:", detail);
+    const limited = detail.includes("(429)");
+    answer = {
+      content: limited
+        ? "The AI provider is rate-limiting requests right now. Please wait a few seconds and ask again."
+        : "Something went wrong while answering. Please try again.",
+      citations: [],
+      status: "error",
+    };
   }
 
   const userMsgId = newId();

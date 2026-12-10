@@ -25,7 +25,10 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default("claude-3-5-haiku-latest"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default("gemini-2.0-flash"),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
+  // Optional. 0 turns reasoning off (faster, enough for grounded Q&A) on models that allow it;
+  // some models reject 0, so it is only sent when set.
+  GEMINI_THINKING_BUDGET: z.coerce.number().optional(),
 
   // Retrieval
   // Cross-encoder reranker (local, no key). "none" falls back to the cosine-similarity gate.

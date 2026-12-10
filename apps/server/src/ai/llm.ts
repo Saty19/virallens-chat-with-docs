@@ -11,14 +11,32 @@ export interface LLM {
 }
 
 async function post(url: string, headers: Record<string, string>, body: unknown) {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`LLM request failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
-  return res.json() as Promise<any>;
+  // Retry timeouts, rate limits and 5xx a couple of times: hosted models fail transiently,
+  // and free tiers allow only a handful of requests per minute (the 429 says how long to wait).
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (res.ok) return (await res.json()) as any;
+      const full = await res.text();
+      const text = full.slice(0, 300);
+      if (attempt < 3 && (res.status === 429 || res.status >= 500)) {
+        const hinted = /"retryDelay":\s*"(\d+(?:\.\d+)?)s"/.exec(full);
+        const waitMs = res.status === 429 ? Math.min(30, hinted ? Number(hinted[1]) + 1 : 5) * 1000 : 1000;
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      throw new Error(`LLM request failed (${res.status}): ${text}`);
+    } catch (err) {
+      const transient = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError" || err.message === "fetch failed");
+      if (attempt < 3 && transient) continue;
+      throw err;
+    }
+  }
 }
 
 /** OpenAI and every OpenAI-compatible API (Groq, OpenRouter, Together, xAI, Ollama...) via OPENAI_BASE_URL. */
@@ -60,10 +78,16 @@ function gemini(): LLM {
         {
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-          generationConfig: { temperature: 0 },
+          generationConfig: {
+            temperature: 0,
+            ...(config.GEMINI_THINKING_BUDGET !== undefined && { thinkingConfig: { thinkingBudget: config.GEMINI_THINKING_BUDGET } }),
+          },
         },
       );
-      return (json.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+      return (json.candidates?.[0]?.content?.parts ?? [])
+        .filter((p: { thought?: boolean }) => !p.thought) // skip reasoning parts
+        .map((p: { text?: string }) => p.text ?? "")
+        .join("");
     },
   };
 }
