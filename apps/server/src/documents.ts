@@ -3,6 +3,7 @@ import type { AppContext } from "./context.js";
 import { checkpoint, tx } from "./db.js";
 import { chunkPages } from "./ingest/chunk.js";
 import { extensionOf, extractText, SUPPORTED_TYPES } from "./ingest/extract.js";
+import { linearizeTables } from "./ingest/linearize.js";
 import { scanForInstructions } from "./ingest/scan.js";
 import { badRequest, HttpError, notFound } from "./lib/errors.js";
 import { newId, sha256 } from "./lib/ids.js";
@@ -142,7 +143,7 @@ function ingest(ctx: AppContext, userId: string, docId: string, versionId: strin
       if (!name) return; // deleted while queued
       // Prefix the title and page so a chunk like "Notice period | 30 days" still knows what it belongs to.
       const vectors = await ctx.embedder.embed(
-        chunks.map((c) => `${name}${c.page ? ` (page ${c.page})` : ""}\n${c.content}`),
+        chunks.map((c) => `${name}${c.page ? ` (page ${c.page})` : ""}\n${linearizeTables(c.content)}`),
         "document",
       );
       const warnings = scanForInstructions(fullText);

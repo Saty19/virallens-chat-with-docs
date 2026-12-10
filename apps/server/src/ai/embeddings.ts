@@ -13,7 +13,7 @@ function localEmbedder(): Embedder {
   const load = async () => {
     const t = await import("@huggingface/transformers");
     t.env.cacheDir = path.join(config.DATA_DIR, "models");
-    return (await t.pipeline("feature-extraction", config.LOCAL_EMBEDDING_MODEL, { dtype: "q8" })) as never;
+    return (await t.pipeline("feature-extraction", config.LOCAL_EMBEDDING_MODEL, { dtype: "fp32" })) as never;
   };
   return {
     id: `local:${config.LOCAL_EMBEDDING_MODEL}`,

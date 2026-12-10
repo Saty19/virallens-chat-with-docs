@@ -22,7 +22,7 @@ function localReranker(): Reranker {
     t.env.cacheDir = path.join(config.DATA_DIR, "models");
     const [tok, model] = await Promise.all([
       t.AutoTokenizer.from_pretrained(config.LOCAL_RERANKER_MODEL),
-      t.AutoModelForSequenceClassification.from_pretrained(config.LOCAL_RERANKER_MODEL, { dtype: "q8" }),
+      t.AutoModelForSequenceClassification.from_pretrained(config.LOCAL_RERANKER_MODEL, { dtype: "fp32" }),
     ]);
     return { tok, model };
   };

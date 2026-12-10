@@ -81,12 +81,12 @@ export function finalizeAnswer(raw: string, passages: Passage[]): Answer {
 }
 
 /** Without a language model we never generate text: we show the best matching passages verbatim. */
-export function extractiveAnswer(passages: Passage[]): Answer {
+export function extractiveAnswer(passages: Passage[], excerpts: string[] = passages.map((p) => p.content)): Answer {
   const top = passages.slice(0, 3);
   return {
     content:
       "No language model is configured, so here are the most relevant passages from your documents, quoted exactly:\n\n" +
-      top.map((p, i) => `> ${p.content.split("\n").slice(0, 8).join("\n> ")} [${i + 1}]`).join("\n\n"),
+      top.map((_p, i) => `> ${excerpts[i].split("\n").join("\n> ")} [${i + 1}]`).join("\n\n"),
     citations: top.map((p, i) => toCitation(p, i + 1)),
     status: "extractive",
   };

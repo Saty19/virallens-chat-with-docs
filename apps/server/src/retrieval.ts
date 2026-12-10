@@ -1,6 +1,7 @@
 import { cosine, fromBlob } from "./ai/embeddings.js";
 import type { AppContext } from "./context.js";
 import { config } from "./config.js";
+import { linearizeTables } from "./ingest/linearize.js";
 
 export interface Passage {
   chunkId: string;
@@ -108,7 +109,7 @@ export async function retrieve(
     const candidates = fusedOrder.slice(0, 24).map(([rowid]) => toPassage(rowid, 0));
     const scores = await ctx.reranker.score(
       question,
-      candidates.map((p) => `${p.documentName}${p.page ? ` (page ${p.page})` : ""}\n${p.content}`),
+      candidates.map((p) => `${p.documentName}${p.page ? ` (page ${p.page})` : ""}\n${linearizeTables(p.content)}`),
     );
     candidates.forEach((p, i) => (p.score = scores[i]));
     const keep = ctx.reranker.minScore - 3; // weaker passages may still add context next to a strong one

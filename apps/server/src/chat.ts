@@ -1,4 +1,5 @@
 import { extractiveAnswer, generateAnswer, NOT_FOUND_TEXT, type Answer } from "./ai/answer.js";
+import { focusPassage } from "./ai/focus.js";
 import type { ChatMessage } from "./ai/llm.js";
 import type { AppContext } from "./context.js";
 import { tx } from "./db.js";
@@ -80,7 +81,9 @@ export async function ask(
     } else if (!ctx.llm) {
       // Only quote passages that clear the evidence bar on their own.
       const strong = ctx.reranker ? passages.filter((p) => p.score >= ctx.reranker!.minScore) : passages;
-      answer = extractiveAnswer(strong);
+      const top = strong.slice(0, 3);
+      const excerpts = await Promise.all(top.map((p) => focusPassage(ctx.reranker, question, p.content)));
+      answer = extractiveAnswer(top, excerpts);
       contextDocs = answer.citations.map((c) => c.documentId);
     } else {
       contextDocs = passages.map((p) => p.documentId);

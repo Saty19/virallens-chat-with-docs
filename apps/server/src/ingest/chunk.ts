@@ -12,7 +12,7 @@ export interface ChunkOptions {
   overlapChars: number;
 }
 
-const DEFAULTS: ChunkOptions = { maxChars: 900, overlapChars: 150 };
+const DEFAULTS: ChunkOptions = { maxChars: 600, overlapChars: 120 };
 
 const isTableRow = (line: string) => (line.match(/ \| /g) ?? []).length >= 1 || /^\s*\|.*\|\s*$/.test(line);
 
