@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+*.db
+*.db-*
+data/
+.next/
+apps/server/dist/
+.cache/
+coverage/
+*.log
+.DS_Store
