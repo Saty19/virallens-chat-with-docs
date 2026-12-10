@@ -47,3 +47,10 @@ produced for the sample contract (`Monthly uptime | Service credit…` followed 
 returns, which is now a Promise in Chrome. React then throws `destroy is not a function` as soon
 as the first answer arrives. Type-checking and the API tests couldn't see it. It was caught by
 driving the real UI in headless Chrome, which stopped responding after the first question.
+
+**5. The logo vanished on phones because of a shared SVG id.**
+In the UI redesign the AI drew the sparkle logo as an SVG with `<linearGradient id="spark">`.
+The logo appears several times on the page, so the id was duplicated. On narrow screens the
+first copy sits inside the hidden sidebar, and every other copy that pointed at `url(#spark)`
+rendered as nothing. It looked fine on desktop. It was caught in a 390 px screenshot of the
+chat, where the answer avatar was an empty circle; each instance now gets its own id from `useId()`.

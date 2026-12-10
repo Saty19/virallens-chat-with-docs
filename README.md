@@ -73,8 +73,9 @@ Browser ──► Next.js (:3000) ──/api proxy──► Express (:4000) ─�
 4. **Swap in atomically.** A new version is indexed completely, then in one transaction becomes
    current and the previous version's chunks are deleted.
 
-Ingestion runs in the background (one at a time); the UI polls and shows progress, failures
-and which version is answering.
+Ingestion runs in the background (one at a time) and records its stage and progress
+(reading, indexing in batches of 32, finishing). The UI shows upload bytes, then indexing
+progress, failures and which version is answering.
 
 **Question → answer**
 
@@ -90,6 +91,16 @@ and which version is answering.
    sources). Without one: the best matching lines are quoted verbatim.
 5. **Check citations.** Citations to sources that don't exist are removed and the rest renumbered.
    An answer with no valid citation is shown with an "unverified" warning, not as fact.
+
+The web app calls `POST /api/chat/stream`, which sends NDJSON progress events as they happen
+(`searching`, `reading` *n* passages from *m* documents, `writing`) and then the checked answer.
+`POST /api/chat` returns the same answer in one response.
+
+**The interface** is a dark glass design (frosted panels over a slow colour mesh). It shows the
+real stages while an answer is prepared, reveals the answer word by word, renders tables and
+lists from a small safe Markdown subset (React elements only, never HTML), and opens citations
+in a side drawer with document, version, page and the exact passage. Animations respect
+`prefers-reduced-motion`. On narrow screens the side panels slide in.
 
 ---
 
@@ -123,8 +134,9 @@ and which version is answering.
   irrelevant context, so it can't be talked into using it. This favours precision over recall:
   a question phrased with no overlap at all ("work from home" vs "remote work") can be refused.
   I think that's the right default for "a wrong answer is worse than none", and it's one setting.
-- **Answers are not streamed.** Citations are validated after generation, so streaming would show
-  text before it's checked. Answers take a second or two, so I kept it simple and safe.
+- **Progress is streamed, answer text is not.** Citations are validated after generation, so
+  streaming tokens would show text before it's checked. Instead the server streams what it is
+  doing (searching, reading, writing), and the checked answer is revealed word by word.
 - **Original files are not stored.** It's less to protect and less to delete. The cost: you
   can't re-download or preview the original, only the cited passages.
 - **One ingestion at a time, in-process.** Simple and enough for one server. A real deployment
@@ -142,8 +154,8 @@ and which version is answering.
   to prove the core product works.
 - **Original-file viewer with highlighted passages.** It's a nice touch, but it needs file storage,
   which I chose not to have.
-- **Streaming, conversation summarization, query rewriting with the LLM.** These add latency and
-  failure modes. Short follow-ups are handled by re-querying with the previous question attached.
+- **Token streaming, conversation summarization, query rewriting with the LLM.** These add latency and
+  failure modes (progress stages are streamed; see above). Short follow-ups are handled by re-querying with the previous question attached.
 - **Images and charts inside documents.** Only text is indexed.
 
 ## Biggest risks
@@ -195,18 +207,19 @@ apps/server/src
   chat.ts           conversations, evidence gate, answer persistence
   ai/               embeddings, reranker, llm providers, answer.ts (prompt, citation checks), focus.ts
 apps/server/test    API + unit tests
-apps/web            Next.js app: app/page.tsx, components/, lib/api.ts
+apps/web            Next.js app: app/page.tsx, components/ (ui.tsx design primitives, DocumentsPanel,
+                    MessageView + RichText, ThinkingIndicator, CitationDrawer), lib/api.ts
 scripts/smoke.mjs   end-to-end check against a running app
 docs/               AI setup and demo notes
 ```
 
 ## Tests
 
-`npm test` runs 20 tests in about 5 s: auth; cross-user isolation (list, delete, version,
+`npm test` runs 21 tests in about 5 s: auth; cross-user isolation (list, delete, version,
 chat, conversations); citation validation and renumbering; unverified and not-found handling;
 quote mode; prompt-injection escaping; version swap and stale-citation flags; a failed new
 version not taking down the old one; hard delete of chunks, FTS rows and derived answers;
-account deletion; PDF line and column reconstruction; table-aware chunking; DOCX tables.
+account deletion; the streamed stages of `/api/chat/stream`; PDF line and column reconstruction; table-aware chunking; DOCX tables.
 `scripts/smoke.mjs` runs the same story end to end against the real local models, in quote mode (19 checks).
 
 `scripts/smoke-llm.mjs` does the same with **generated answers** from whatever model is in `.env`
