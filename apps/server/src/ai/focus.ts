@@ -10,7 +10,7 @@ const isRow = (l: string) => l.includes(" | ");
  */
 export async function focusPassage(reranker: Reranker | null, question: string, content: string): Promise<string> {
   const lines = content.split("\n");
-  if (content.length <= 400) return content;
+  if (content.length <= 250) return content;
   const searchable = linearizeTables(content).split("\n"); // aligned 1:1 with `lines`
   const idx = lines.map((l, i) => i).filter((i) => lines[i].trim() !== "");
 
