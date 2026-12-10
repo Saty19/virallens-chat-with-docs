@@ -44,6 +44,18 @@ describe("chunking", () => {
   });
 });
 
+describe("chunking regressions", () => {
+  it("does not pull a table header in front of the text that precedes the table", () => {
+    const text = ["x".repeat(150), "Intro to the table", "Col A | Col B", "1 | 2", "3 | 4"].join("\n");
+    const chunks = chunkPages([{ page: 1, text }], { maxChars: 175, overlapChars: 60 });
+    for (const c of chunks) {
+      const lines = c.content.split("\n");
+      const h = lines.indexOf("Col A | Col B");
+      if (h >= 0 && h + 1 < lines.length) expect(lines[h + 1]).toMatch(/ \| /);
+    }
+  });
+});
+
 describe("docx tables", () => {
   it("turns HTML tables into pipe rows", () => {
     expect(htmlToText("<p>Fees</p><table><tr><td>Plan</td><td>Price</td></tr><tr><td><p>Pro</p></td><td><p>&amp;10</p><p>/mo</p></td></tr></table>")).toBe(

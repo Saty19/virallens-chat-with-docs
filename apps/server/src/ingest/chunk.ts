@@ -50,12 +50,10 @@ export function chunkPages(pages: ExtractedPage[], opts: Partial<ChunkOptions> =
     };
 
     for (const line of lines) {
-      if (isTableRow(line)) {
-        if (tableHeader === null) tableHeader = line;
-      } else if (line.trim() !== "") {
-        tableHeader = null;
-      }
+      const row = isTableRow(line);
+      if (!row && line.trim() !== "") tableHeader = null; // the table (if any) ended before this line
       if (size + line.length + 1 > o.maxChars && buf.length > 0) flush();
+      if (row && tableHeader === null) tableHeader = line;
       buf.push(line);
       if (line.trim()) fresh++;
       size += line.length + 1;
