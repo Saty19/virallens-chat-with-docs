@@ -1,10 +1,11 @@
 import { createEmbedder } from "./ai/embeddings.js";
 import { createLLM } from "./ai/llm.js";
+import { createReranker } from "./ai/reranker.js";
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { openDb } from "./db.js";
 
-const ctx = { db: openDb(config.DATABASE_PATH), embedder: createEmbedder(), llm: createLLM() };
+const ctx = { db: openDb(config.DATABASE_PATH), embedder: createEmbedder(), llm: createLLM(), reranker: createReranker() };
 
 // Versions left "processing" by a crash/restart will never finish; surface them as failed.
 ctx.db
@@ -13,5 +14,5 @@ ctx.db
 
 createApp(ctx).listen(config.PORT, () => {
   console.log(`API listening on http://localhost:${config.PORT}`);
-  console.log(`Embeddings: ${ctx.embedder.id} | LLM: ${ctx.llm?.id ?? "none (extractive mode: answers are verbatim quotes)"}`);
+  console.log(`Embeddings: ${ctx.embedder.id} | Reranker: ${ctx.reranker?.id ?? "none"} | LLM: ${ctx.llm?.id ?? "none (extractive mode: answers are verbatim quotes)"}`);
 });

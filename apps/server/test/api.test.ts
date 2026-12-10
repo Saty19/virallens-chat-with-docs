@@ -184,3 +184,18 @@ describe("uploads", () => {
     expect((await user.post("/api/documents")).status).toBe(400);
   });
 });
+
+describe("reranker gate", () => {
+  it("refuses when the reranker scores every passage low, answers when one scores high", async () => {
+    const ctx = makeCtx(stubLLM(() => "20 days [1]."));
+    let best = -11;
+    ctx.reranker = { id: "fake", minScore: -4, score: async (_q, ps) => ps.map((_, i) => (i === 0 ? best : -11)) };
+    const app = createApp(ctx);
+    const user = await signup(app, "r@example.com");
+    await upload(user, "leave-policy.txt", POLICY_V1);
+    const q = { question: "How many days of annual leave do employees receive?" };
+    expect((await user.post("/api/chat").send(q)).body.message.status).toBe("not_found");
+    best = 3;
+    expect((await user.post("/api/chat").send(q)).body.message.status).toBe("ok");
+  });
+});

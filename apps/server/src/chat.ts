@@ -1,6 +1,5 @@
 import { extractiveAnswer, generateAnswer, NOT_FOUND_TEXT, type Answer } from "./ai/answer.js";
 import type { ChatMessage } from "./ai/llm.js";
-import { config } from "./config.js";
 import type { AppContext } from "./context.js";
 import { tx } from "./db.js";
 import { notFound } from "./lib/errors.js";
@@ -70,16 +69,18 @@ export async function ask(
   // Every document whose text reached the model, cited or not. Deleting any of them must scrub this answer.
   let contextDocs: string[] = [];
   try {
-    let { passages, bestSimilarity } = await retrieve(ctx, userId, question, { documentIds: input.documentIds });
-    if (isFollowUp && bestSimilarity < config.MIN_SIMILARITY) {
+    let { passages, confident } = await retrieve(ctx, userId, question, { documentIds: input.documentIds });
+    if (isFollowUp && !confident) {
       // Short follow-ups lack context on their own; retry with the previous question attached.
-      ({ passages, bestSimilarity } = await retrieve(ctx, userId, `${lastUserTurn}\n${question}`, { documentIds: input.documentIds }));
+      ({ passages, confident } = await retrieve(ctx, userId, `${lastUserTurn}\n${question}`, { documentIds: input.documentIds }));
     }
-    if (passages.length === 0 || bestSimilarity < config.MIN_SIMILARITY) {
+    if (passages.length === 0 || !confident) {
       // Not enough evidence: refuse without calling the model at all.
       answer = { content: NOT_FOUND_TEXT, citations: [], status: "not_found" };
     } else if (!ctx.llm) {
-      answer = extractiveAnswer(passages);
+      // Only quote passages that clear the evidence bar on their own.
+      const strong = ctx.reranker ? passages.filter((p) => p.score >= ctx.reranker!.minScore) : passages;
+      answer = extractiveAnswer(strong);
       contextDocs = answer.citations.map((c) => c.documentId);
     } else {
       contextDocs = passages.map((p) => p.documentId);

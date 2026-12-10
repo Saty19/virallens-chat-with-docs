@@ -6,7 +6,7 @@ import type { AppContext } from "../src/context.js";
 import { openDb } from "../src/db.js";
 
 export function makeCtx(llm: LLM | null = null): AppContext {
-  return { db: openDb(":memory:"), embedder: hashEmbedder(), llm };
+  return { db: openDb(":memory:"), embedder: hashEmbedder(), llm, reranker: null };
 }
 
 export async function signup(app: ReturnType<typeof createApp>, email: string) {

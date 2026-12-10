@@ -28,8 +28,13 @@ const schema = z.object({
   GEMINI_MODEL: z.string().default("gemini-2.0-flash"),
 
   // Retrieval
+  // Cross-encoder reranker (local, no key). "none" falls back to the cosine-similarity gate.
+  RERANKER: z.enum(["local", "none"]).default("local"),
+  LOCAL_RERANKER_MODEL: z.string().default("Xenova/ms-marco-MiniLM-L-6-v2"),
+  // Reranker logit below which the best passage does not count as evidence (unrelated text scores ~ -11).
+  RERANK_MIN_SCORE: z.coerce.number().default(-4),
   TOP_K: z.coerce.number().default(6),
-  // Minimum cosine similarity for a passage to count as evidence. Tuned for all-MiniLM-L6-v2.
+  // Without a reranker: minimum cosine similarity for a passage to count as evidence (all-MiniLM-L6-v2).
   MIN_SIMILARITY: z.coerce.number().default(0.3),
 });
 

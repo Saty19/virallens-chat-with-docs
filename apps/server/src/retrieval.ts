@@ -39,7 +39,7 @@ export async function retrieve(
   userId: string,
   question: string,
   opts: { documentIds?: string[]; topK?: number } = {},
-): Promise<{ passages: Passage[]; bestSimilarity: number }> {
+): Promise<{ passages: Passage[]; confident: boolean }> {
   const topK = opts.topK ?? config.TOP_K;
   const docFilter = opts.documentIds?.length ? `AND d.id IN (${opts.documentIds.map(() => "?").join(",")})` : "";
   const docArgs = opts.documentIds ?? [];
@@ -53,7 +53,7 @@ export async function retrieve(
         WHERE c.user_id = ? AND d.user_id = ? AND c.embedding_model = ? ${docFilter}`,
     )
     .all(userId, userId, ctx.embedder.id, ...docArgs) as any[];
-  if (rows.length === 0) return { passages: [], bestSimilarity: 0 };
+  if (rows.length === 0) return { passages: [], confident: false };
 
   const [qv] = await ctx.embedder.embed([question], "query");
   const byRowid = new Map<number, any>();
@@ -87,26 +87,44 @@ export async function retrieve(
   dense.forEach((d, i) => fused.set(d.rowid, (fused.get(d.rowid) ?? 0) + 1 / (K + i + 1)));
   keyword.forEach((rowid, i) => fused.set(rowid, (fused.get(rowid) ?? 0) + 1 / (K + i + 1)));
 
-  // Keyword hits still need some semantic support: a chunk that merely shares the word
-  // "policy" with the question is not evidence. Floor is deliberately looser than the answer gate.
+  const fusedOrder = [...fused.entries()].sort((a, b) => b[1] - a[1]);
+  const toPassage = (rowid: number, score: number): Passage => {
+    const r = byRowid.get(rowid)!;
+    return {
+      chunkId: r.id,
+      documentId: r.document_id,
+      documentName: r.name,
+      versionId: r.version_id,
+      version: r.version,
+      page: r.page,
+      content: r.content,
+      similarity: r.sim,
+      score,
+    };
+  };
+
+  if (ctx.reranker) {
+    // Rerank the top fused candidates with the cross-encoder and gate on its score.
+    const candidates = fusedOrder.slice(0, 24).map(([rowid]) => toPassage(rowid, 0));
+    const scores = await ctx.reranker.score(
+      question,
+      candidates.map((p) => `${p.documentName}${p.page ? ` (page ${p.page})` : ""}\n${p.content}`),
+    );
+    candidates.forEach((p, i) => (p.score = scores[i]));
+    const keep = ctx.reranker.minScore - 3; // weaker passages may still add context next to a strong one
+    const passages = candidates
+      .filter((p) => p.score >= keep)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK);
+    return { passages, confident: (passages[0]?.score ?? -Infinity) >= ctx.reranker.minScore };
+  }
+
+  // No reranker: keyword hits still need some semantic support. A chunk that merely shares the
+  // word "policy" with the question is not evidence. Floor is deliberately looser than the gate.
   const floor = config.MIN_SIMILARITY * 0.66;
-  const passages = [...fused.entries()]
+  const passages = fusedOrder
     .filter(([rowid]) => byRowid.get(rowid)!.sim >= floor)
-    .sort((a, b) => b[1] - a[1])
     .slice(0, topK)
-    .map(([rowid, score]) => {
-      const r = byRowid.get(rowid)!;
-      return {
-        chunkId: r.id,
-        documentId: r.document_id,
-        documentName: r.name,
-        versionId: r.version_id,
-        version: r.version,
-        page: r.page,
-        content: r.content,
-        similarity: r.sim,
-        score,
-      };
-    });
-  return { passages, bestSimilarity: dense[0]?.sim ?? 0 };
+    .map(([rowid, score]) => toPassage(rowid, score));
+  return { passages, confident: (dense[0]?.sim ?? 0) >= config.MIN_SIMILARITY };
 }
