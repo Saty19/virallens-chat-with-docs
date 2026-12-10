@@ -28,6 +28,9 @@ export interface DocumentView {
   pageCount: number | null;
   chunkCount: number | null;
   warnings: string[];
+  /** While processing: what is happening ("reading", "indexing", "finishing") and 0..1 progress. */
+  stage: string | null;
+  progress: number;
   updatedAt: string;
 }
 
@@ -38,7 +41,7 @@ export function listDocuments(ctx: AppContext, userId: string): DocumentView[] {
   const rows = ctx.db
     .prepare(
       `SELECT d.id, d.name, d.updated_at, v.id AS version_id, v.version, v.status, v.error, v.filename,
-              v.size_bytes, v.page_count, v.chunk_count, v.warnings,
+              v.size_bytes, v.page_count, v.chunk_count, v.warnings, v.stage, v.progress,
               (SELECT version FROM document_versions WHERE id = d.current_version_id) AS active_version
          FROM documents d
          JOIN document_versions v ON v.document_id = d.id
@@ -60,6 +63,8 @@ export function listDocuments(ctx: AppContext, userId: string): DocumentView[] {
     pageCount: r.page_count,
     chunkCount: r.chunk_count,
     warnings: JSON.parse(r.warnings),
+    stage: r.stage ?? null,
+    progress: r.progress ?? 0,
     updatedAt: r.updated_at,
   }));
 }
@@ -129,8 +134,11 @@ const displayName = (filename: string) => filename.replace(/\.[^.]+$/, "").slice
 let queue: Promise<unknown> = Promise.resolve();
 
 function ingest(ctx: AppContext, userId: string, docId: string, versionId: string, file: UploadedFile): Promise<void> {
+  const setStage = (stage: string, progress: number) =>
+    ctx.db.prepare(`UPDATE document_versions SET stage = ?, progress = ? WHERE id = ?`).run(stage, progress, versionId);
   const run = async () => {
     try {
+      setStage("reading", 0.05);
       const pages = await extractText(file.buffer, file.originalname);
       const fullText = pages.map((p) => p.text).join("\n");
       if (fullText.replace(/\s/g, "").length < 20) {
@@ -142,10 +150,14 @@ function ingest(ctx: AppContext, userId: string, docId: string, versionId: strin
       const name = (ctx.db.prepare(`SELECT name FROM documents WHERE id = ?`).get(docId) as { name: string } | undefined)?.name;
       if (!name) return; // deleted while queued
       // Prefix the title and page so a chunk like "Notice period | 30 days" still knows what it belongs to.
-      const vectors = await ctx.embedder.embed(
-        chunks.map((c) => `${name}${c.page ? ` (page ${c.page})` : ""}\n${linearizeTables(c.content)}`),
-        "document",
-      );
+      const texts = chunks.map((c) => `${name}${c.page ? ` (page ${c.page})` : ""}\n${linearizeTables(c.content)}`);
+      const vectors: Float32Array[] = [];
+      const BATCH = 32;
+      for (let i = 0; i < texts.length; i += BATCH) {
+        setStage("indexing", 0.15 + 0.8 * (i / texts.length));
+        vectors.push(...(await ctx.embedder.embed(texts.slice(i, i + BATCH), "document")));
+      }
+      setStage("finishing", 0.97);
       const warnings = scanForInstructions(fullText);
       const pageCount = pages[0]?.page === null ? null : pages.length;
 
@@ -165,7 +177,7 @@ function ingest(ctx: AppContext, userId: string, docId: string, versionId: strin
           .prepare(`UPDATE document_versions SET status = 'superseded' WHERE document_id = ? AND id != ? AND status = 'ready'`)
           .run(docId, versionId);
         ctx.db
-          .prepare(`UPDATE document_versions SET status = 'ready', page_count = ?, chunk_count = ?, warnings = ? WHERE id = ?`)
+          .prepare(`UPDATE document_versions SET status = 'ready', stage = NULL, progress = 1, page_count = ?, chunk_count = ?, warnings = ? WHERE id = ?`)
           .run(pageCount, chunks.length, JSON.stringify(warnings), versionId);
         ctx.db
           .prepare(`UPDATE documents SET current_version_id = ?, updated_at = datetime('now') WHERE id = ?`)

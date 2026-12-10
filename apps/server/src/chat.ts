@@ -39,10 +39,14 @@ export function deleteConversation(ctx: AppContext, userId: string, id: string) 
   ctx.db.prepare(`DELETE FROM conversations WHERE id = ? AND user_id = ?`).run(id, userId);
 }
 
+/** Progress events for the UI: what the app is doing right now. */
+export type Stage = { stage: "searching" } | { stage: "reading"; passages: number; documents: number } | { stage: "writing" };
+
 export async function ask(
   ctx: AppContext,
   userId: string,
   input: { question: string; conversationId?: string; documentIds?: string[] },
+  onStage: (s: Stage) => void = () => {},
 ) {
   const question = input.question.trim();
   let conversationId = input.conversationId;
@@ -66,10 +70,14 @@ export async function ask(
   const lastUserTurn = [...history].reverse().find((m) => m.role === "user")?.content;
   const isFollowUp = question.split(/\s+/).length <= 6 && lastUserTurn;
 
+  const reportReading = (passages: { documentId: string }[]) =>
+    onStage({ stage: "reading", passages: passages.length, documents: new Set(passages.map((p) => p.documentId)).size });
+
   let answer: Answer;
   // Every document whose text reached the model, cited or not. Deleting any of them must scrub this answer.
   let contextDocs: string[] = [];
   try {
+    onStage({ stage: "searching" });
     let { passages, confident } = await retrieve(ctx, userId, question, { documentIds: input.documentIds });
     if (isFollowUp && !confident) {
       // Short follow-ups lack context on their own; retry with the previous question attached.
@@ -79,6 +87,7 @@ export async function ask(
       // Not enough evidence: refuse without calling the model at all.
       answer = { content: NOT_FOUND_TEXT, citations: [], status: "not_found" };
     } else if (!ctx.llm) {
+      reportReading(passages);
       // Only quote passages that clear the evidence bar on their own.
       const strong = ctx.reranker ? passages.filter((p) => p.score >= ctx.reranker!.minScore) : passages;
       // Overlapping chunks often yield the same excerpt; show each quote once.
@@ -97,7 +106,9 @@ export async function ask(
       answer = extractiveAnswer(top, excerpts);
       contextDocs = answer.citations.map((c) => c.documentId);
     } else {
+      reportReading(passages);
       contextDocs = passages.map((p) => p.documentId);
+      onStage({ stage: "writing" });
       answer = await generateAnswer(ctx.llm, question, history, passages);
     }
   } catch (err) {

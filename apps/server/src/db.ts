@@ -104,6 +104,11 @@ const MIGRATIONS = [
   );
   CREATE INDEX message_sources_doc ON message_sources(document_id);
   `,
+  // 2: ingestion progress, so the UI can show what's happening on long documents.
+  `
+  ALTER TABLE document_versions ADD COLUMN stage TEXT;
+  ALTER TABLE document_versions ADD COLUMN progress REAL NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDb(file: string): DB {

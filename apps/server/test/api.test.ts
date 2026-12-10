@@ -199,3 +199,19 @@ describe("reranker gate", () => {
     expect((await user.post("/api/chat").send(q)).body.message.status).toBe("ok");
   });
 });
+
+describe("streaming progress", () => {
+  it("streams stages, then the same answer as /api/chat", async () => {
+    const app = createApp(makeCtx(stubLLM(() => "20 days [1].")));
+    const user = await signup(app, "s@example.com");
+    const doc = await upload(user, "leave-policy.txt", POLICY_V1);
+    expect(doc.progress).toBe(1);
+    expect(doc.stage).toBeNull();
+    const res = await user.post("/api/chat/stream").send({ question: "How many days of annual leave do employees receive?" });
+    expect(res.headers["content-type"]).toContain("application/x-ndjson");
+    const events = res.text.trim().split("\n").map((l) => JSON.parse(l));
+    expect(events.map((e) => e.stage ?? e.type)).toEqual(["searching", "reading", "writing", "done"]);
+    expect(events[1].passages).toBeGreaterThan(0);
+    expect(events.at(-1).message.content).toBe("20 days [1].");
+  });
+});

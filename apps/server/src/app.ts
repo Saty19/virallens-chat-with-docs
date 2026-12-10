@@ -99,6 +99,19 @@ export function createApp(ctx: AppContext) {
     res.json({ ok: true });
   }));
   app.post("/api/chat", auth, h(async (req, res) => res.json(await ask(ctx, req.userId, askBody.parse(req.body)))));
+  /** Same as /api/chat, but streams progress as NDJSON: {type:"stage",...} lines, then {type:"done",...}. */
+  app.post("/api/chat/stream", auth, h(async (req, res) => {
+    const body = askBody.parse(req.body);
+    res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" });
+    const send = (obj: unknown) => res.write(`${JSON.stringify(obj)}\n`);
+    try {
+      const result = await ask(ctx, req.userId, body, (s) => send({ type: "stage", ...s }));
+      send({ type: "done", ...result });
+    } catch (err) {
+      send({ type: "error", error: err instanceof HttpError ? err.message : "Something went wrong" });
+    }
+    res.end();
+  }));
 
   app.use("/api", (_req, _res, next) => next(new HttpError(404, "Not found")));
 
