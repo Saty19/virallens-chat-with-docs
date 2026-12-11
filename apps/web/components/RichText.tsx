@@ -89,7 +89,7 @@ function parse(text: string): Block[] {
 
 export function RichText({ text, onCite, active = null }: { text: string; onCite: Cite; active?: number | null }) {
   return (
-    <div className="space-y-4 text-[15.5px] leading-[1.75] text-ink">
+    <div className="space-y-4 text-[15.5px] leading-[1.75] text-inherit">
       {parse(text).map((b, i) => {
         const k = String(i);
         switch (b.kind) {
@@ -101,11 +101,11 @@ export function RichText({ text, onCite, active = null }: { text: string; onCite
             );
           case "quote": {
             const lines = b.lines
-              .map((l) => l.replace(/^\s*[.…]{3}\s*/, "").replace(/\s*[.…]{3}\s*$/, ""))
-              .filter((l) => l.trim().length);
+              .map((l) => l.replace(/^\s*(?:\.{3}|…|⋯)\s*/, "").replace(/\s*(?:\.{3}|…|⋯)\s*$/, ""))
+              .filter((l) => l.trim().length && !/^(?:\.{3}|…|⋯)$/.test(l.trim()));
             if (!lines.length) return null;
             return (
-              <blockquote key={k} className="whitespace-pre-wrap border-l-2 border-[#dadce0] pl-4 text-[15px] leading-[1.7] text-[#3c4043]">
+              <blockquote key={k} className="whitespace-pre-wrap border-l-2 border-white/40 pl-4 text-[15px] leading-[1.7] text-inherit">
                 {inline(lines.join("\n"), onCite, active, k)}
               </blockquote>
             );

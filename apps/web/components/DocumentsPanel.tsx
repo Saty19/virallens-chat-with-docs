@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, type DocumentItem } from "@/lib/api";
 import {
   IconAlert,
@@ -342,7 +343,7 @@ export function DocumentsPanel({ open, onOpen, onClose, documents, selected, onT
                   dropHover={rowDragId === d.id}
                   menuOpen={menuId === d.id}
                   onToggle={() => onToggle(d.id)}
-                  onMenu={() => setMenuId((id) => (id === d.id ? null : d.id))}
+                  onMenu={() => setMenuId(d.id)}
                   onCloseMenu={() => setMenuId(null)}
                   onNewVersion={() => {
                     setMenuId(null);
@@ -406,16 +407,22 @@ function DocumentRow({
 }) {
   const usable = d.activeVersion !== null;
   const processing = d.status === "processing";
+  const btnWrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
     const onDoc = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) onCloseMenu();
+      const t = e.target as Node;
+      if (btnWrapRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      onCloseMenu();
     };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    const id = window.setTimeout(() => document.addEventListener("mousedown", onDoc), 0);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener("mousedown", onDoc);
+    };
   }, [menuOpen, onCloseMenu]);
 
   const status = processing
@@ -480,34 +487,55 @@ function DocumentRow({
         <span className="h-5 w-9 rounded-full bg-line transition peer-checked:bg-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/50 peer-disabled:opacity-40" />
         <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition peer-checked:translate-x-4" />
       </label>
-      <div className="relative" ref={menuRef}>
+      <div className="relative" ref={btnWrapRef}>
         <IconButton
           label="Document actions"
           className="h-8 w-8"
           onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (menuOpen) {
+              onCloseMenu();
+              return;
+            }
             const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            const menuH = 88;
-            const top = r.bottom + 4 + menuH > window.innerHeight ? r.top - menuH : r.bottom + 4;
-            setMenuPos({ top, right: window.innerWidth - r.right });
+            const menuH = 96;
+            const top = r.bottom + 6 + menuH > window.innerHeight ? r.top - menuH - 6 : r.bottom + 6;
+            setMenuPos({ top, right: Math.max(8, window.innerWidth - r.right) });
             onMenu();
           }}
         >
           <IconMore />
         </IconButton>
-        {menuOpen && menuPos && (
-          <div className="panel fixed z-50 w-48 rounded-xl py-1" style={{ top: menuPos.top, right: menuPos.right }}>
-            <button
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-hover disabled:opacity-40"
-              disabled={processing}
-              onClick={onNewVersion}
+        {menuOpen &&
+          menuPos &&
+          createPortal(
+            <div
+              ref={menuRef}
+              role="menu"
+              className="panel fixed z-[80] w-48 rounded-xl py-1 shadow-lg"
+              style={{ top: menuPos.top, right: menuPos.right }}
             >
-              <IconLayers className="h-3.5 w-3.5" /> New version
-            </button>
-            <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-danger hover:bg-red-50" onClick={onDelete}>
-              <IconTrash className="h-3.5 w-3.5" /> Delete
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-hover disabled:opacity-40"
+                disabled={processing}
+                onClick={onNewVersion}
+              >
+                <IconLayers className="h-3.5 w-3.5" /> New version
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-danger hover:bg-red-50"
+                onClick={onDelete}
+              >
+                <IconTrash className="h-3.5 w-3.5" /> Delete
+              </button>
+            </div>,
+            document.body,
+          )}
       </div>
     </li>
   );

@@ -50,26 +50,26 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <main className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-6 py-10 lg:grid-cols-[1.1fr_1fr]">
-      <section className="hidden animate-fade-up lg:block">
+      <section className="hidden animate-fade-up text-white lg:block">
         <Logo />
-        <h1 className="mt-10 text-5xl font-normal leading-[1.12] tracking-tight text-ink">
+        <h1 className="mt-10 text-5xl font-medium leading-[1.12] tracking-tight text-white">
           Ask your documents.
           <br />
           Trust every answer.
         </h1>
-        <p className="mt-5 max-w-md text-base leading-relaxed text-muted">
+        <p className="mt-5 max-w-md text-base leading-relaxed text-white/75">
           Upload contracts, policies or notes and ask questions in plain language. DocChat answers only from what you uploaded, and shows you
           where.
         </p>
         <ul className="mt-10 space-y-5">
           {FEATURES.map(({ icon: Icon, title, text }, i) => (
             <li key={title} className="flex animate-fade-up gap-4" style={{ animationDelay: `${150 + i * 90}ms` }}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-hover text-brand">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
                 <Icon className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-medium text-ink">{title}</p>
-                <p className="mt-0.5 text-sm text-muted">{text}</p>
+                <p className="text-sm font-medium text-white">{title}</p>
+                <p className="mt-0.5 text-sm text-white/70">{text}</p>
               </div>
             </li>
           ))}
@@ -77,7 +77,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </section>
 
       <section className="mx-auto w-full max-w-md animate-fade-up [animation-delay:80ms]">
-        <div className="mb-8 lg:hidden">
+        <div className="mb-8 text-white lg:hidden">
           <Logo />
         </div>
         <form onSubmit={submit} className="panel rounded-3xl p-8">

@@ -22,36 +22,23 @@ float sdRoundedBox(vec2 p, vec2 b, float r) {
   return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
 
-vec3 gemini(float a) {
-  vec3 b = vec3(0.259, 0.522, 0.957);
-  vec3 r = vec3(0.918, 0.263, 0.208);
-  vec3 y = vec3(0.984, 0.737, 0.020);
-  vec3 g = vec3(0.204, 0.659, 0.325);
-  vec3 p = vec3(0.612, 0.153, 0.690);
-  float t = fract(a);
-  if (t < 0.2) return mix(b, r, smoothstep(0.0, 1.0, t / 0.2));
-  if (t < 0.4) return mix(r, y, smoothstep(0.0, 1.0, (t - 0.2) / 0.2));
-  if (t < 0.6) return mix(y, g, smoothstep(0.0, 1.0, (t - 0.4) / 0.2));
-  if (t < 0.8) return mix(g, p, smoothstep(0.0, 1.0, (t - 0.6) / 0.2));
-  return mix(p, b, smoothstep(0.0, 1.0, (t - 0.8) / 0.2));
-}
-
 void main() {
-  vec2 frag = gl_FragCoord.xy;
-  vec2 center = 0.5 * u_res;
-  vec2 p = frag - center;
+  vec2 p = gl_FragCoord.xy - 0.5 * u_res;
   vec2 halfSize = 0.5 * u_res - vec2(u_inset);
   float rad = min(u_radius, min(halfSize.x, halfSize.y));
-  float d = sdRoundedBox(p, halfSize, rad);
+  float d = sdRoundedBox(p, halfSize, rad) - 0.6;
 
   float ang = atan(p.y, p.x) / 6.28318530718;
-  float flow = fract(ang + u_time * 0.09 + 0.12 * sin(u_time * 0.35 + p.x * 0.004));
-  vec3 col = mix(gemini(flow), gemini(flow * 1.35 + 0.28 + u_time * 0.04), 0.4);
+  float flow = fract(ang + u_time * 0.06);
+  // Muted steel / cool blue — contrast on light, not neon.
+  vec3 a = vec3(0.42, 0.52, 0.64);
+  vec3 b = vec3(0.32, 0.50, 0.72);
+  vec3 c = vec3(0.50, 0.58, 0.62);
+  vec3 col = mix(a, b, smoothstep(0.0, 0.5, flow));
+  col = mix(col, c, smoothstep(0.5, 1.0, flow));
 
-  float ring = smoothstep(2.6, 0.0, abs(d - 0.5));
-  float glow = smoothstep(16.0, 0.0, abs(d)) * 0.5;
-  float outer = smoothstep(-0.5, 2.5, d);
-  float alpha = (ring * 0.92 + glow) * mix(0.12, 1.0, outer);
+  float ring = smoothstep(1.7, 0.0, abs(d));
+  float alpha = ring * 0.9;
   gl_FragColor = vec4(col * alpha, alpha);
 }
 `;
@@ -67,6 +54,8 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
   }
   return sh;
 }
+
+const INSET = 8;
 
 export function ComposerAura({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -106,21 +95,21 @@ export function ComposerAura({ active }: { active: boolean }) {
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
 
     let raf = 0;
     let running = true;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const insetCss = 14;
 
     const resize = () => {
       const parent = wrap.parentElement;
       if (!parent) return;
       const w = parent.clientWidth;
       const h = parent.clientHeight;
-      canvas.style.width = `${w + insetCss * 2}px`;
-      canvas.style.height = `${h + insetCss * 2}px`;
-      canvas.width = Math.max(1, Math.round((w + insetCss * 2) * dpr));
-      canvas.height = Math.max(1, Math.round((h + insetCss * 2) * dpr));
+      canvas.style.width = `${w + INSET * 2}px`;
+      canvas.style.height = `${h + INSET * 2}px`;
+      canvas.width = Math.max(1, Math.round((w + INSET * 2) * dpr));
+      canvas.height = Math.max(1, Math.round((h + INSET * 2) * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
@@ -131,11 +120,12 @@ export function ComposerAura({ active }: { active: boolean }) {
     const start = performance.now();
     const frame = (now: number) => {
       if (!running) return;
-      const t = reduced || !active ? 0.4 : (now - start) / 1000;
+      const t = reduced || !active ? 0.2 : (now - start) / 1000;
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uTime, t);
-      gl.uniform1f(uRadius, (canvas.height / 2 - insetCss * dpr));
-      gl.uniform1f(uInset, insetCss * dpr);
+      gl.uniform1f(uRadius, canvas.height / 2 - INSET * dpr);
+      gl.uniform1f(uInset, INSET * dpr);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (active && !reduced) raf = requestAnimationFrame(frame);
     };
@@ -156,7 +146,7 @@ export function ComposerAura({ active }: { active: boolean }) {
     <div
       ref={wrapRef}
       aria-hidden
-      className={`pointer-events-none absolute -inset-[14px] z-0 transition-opacity duration-300 ${active ? "opacity-100" : "opacity-0"}`}
+      className={`pointer-events-none absolute -inset-[8px] z-0 transition-opacity duration-200 ${active ? "opacity-100" : "opacity-0"}`}
     >
       <canvas ref={canvasRef} className="absolute left-0 top-0" />
     </div>

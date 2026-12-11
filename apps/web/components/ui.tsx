@@ -104,7 +104,7 @@ export function SparkleDots({ className = "" }: { className?: string }) {
         <svg
           key={i}
           viewBox="0 0 12 12"
-          className="h-3 w-3 animate-spark text-muted"
+          className="h-3 w-3 animate-spark text-white/80"
           style={{ animationDelay: `${i * 180}ms` }}
         >
           <path fill="currentColor" d="M6 0l1.2 4.4L6 6 4.8 4.4ZM12 6l-4.4 1.2L6 6l1.2-1.6ZM6 12l-1.2-4.4L6 6l1.2 1.6ZM0 6l4.4-1.2L6 6 4.8 7.2Z" />
@@ -118,7 +118,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
       <Sparkle className="h-7 w-7" />
-      {!compact && <p className="text-[18px] font-medium tracking-tight text-ink">DocChat</p>}
+      {!compact && <p className="text-[18px] font-medium tracking-tight">DocChat</p>}
     </div>
   );
 }
@@ -146,9 +146,10 @@ export function Button({
   return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props} />;
 }
 
-export function IconButton({ label, className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+export function IconButton({ label, className = "", type = "button", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
     <button
+      type={type}
       aria-label={label}
       title={label}
       className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-hover hover:text-ink ${focus} ${className}`}

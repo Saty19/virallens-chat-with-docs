@@ -6,7 +6,7 @@ import { CitationDrawer } from "@/components/CitationDrawer";
 import { ComposerAura } from "@/components/ComposerAura";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { MessageView } from "@/components/MessageView";
-import { GeneratingCanvas, ThinkingIndicator } from "@/components/ThinkingIndicator";
+import { GeneratingCanvas, PremiumLoader, ThinkingIndicator } from "@/components/ThinkingIndicator";
 import {
   Button,
   IconButton,
@@ -21,7 +21,6 @@ import {
   IconTrash,
   IconX,
   Logo,
-  SparkleDots,
   useConfirm,
 } from "@/components/ui";
 import { api, ApiError, type AskStage, type Citation, type Conversation, type DocumentItem, type Message, type User } from "@/lib/api";
@@ -239,10 +238,8 @@ export default function Home() {
 
   if (!user)
     return (
-      <div className="flex h-screen items-center justify-center bg-canvas">
-        <div className="flex items-center gap-3 text-sm text-muted">
-          <SparkleDots /> Loading your workspace…
-        </div>
+      <div className="flex h-screen w-full items-center justify-center">
+        <PremiumLoader text="Loading your workspace" />
       </div>
     );
 
@@ -264,7 +261,7 @@ export default function Home() {
   );
 
   const nav = (
-    <nav className="flex h-full flex-col bg-surface">
+    <nav className="flex h-full flex-col bg-white/80 text-ink backdrop-blur-xl">
       <div className="flex items-center justify-between px-4 py-4">
         <Logo />
         <IconButton label="Close menu" onClick={() => setShowNav(false)} className="md:hidden">
@@ -345,23 +342,21 @@ export default function Home() {
         e.preventDefault();
         void ask(question);
       }}
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-5"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 animate-fade-up px-6 pb-8 [animation-delay:180ms]"
     >
-      <div className="pointer-events-auto mx-auto max-w-[760px]">
+      <div className="pointer-events-auto relative mx-auto max-w-[760px] overflow-visible">
         {emptyChat && ready > 0 && (
-          <div className="mb-3 flex justify-center">
+          <div className="relative z-20 mb-3 flex justify-center">
             <Button type="button" variant="pill" size="sm" onClick={openDocs}>
               Explore
             </Button>
           </div>
         )}
-        <div className="relative">
+        <div className="relative overflow-visible">
           <ComposerAura active={!question.trim() && !asking} />
           <div
             className={`relative z-10 flex items-end gap-1 rounded-full bg-surface px-2 py-1.5 ${
-              question.trim() || asking
-                ? "border border-line shadow-[0_1px_6px_rgb(60_64_67_/_0.15),0_8px_24px_rgb(60_64_67_/_0.08)]"
-                : "border border-transparent"
+              question.trim() || asking ? "border border-line" : "border-0"
             }`}
           >
           <IconButton
@@ -402,18 +397,18 @@ export default function Home() {
           </button>
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-center gap-1">
+        <div className="relative z-20 mt-3 flex items-center justify-center gap-1">
           <button
             type="button"
             onClick={() => setDocsOpen(false)}
-            className={`rounded-full px-4 py-1.5 text-sm ${!docsOpen ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover"}`}
+            className={`rounded-full px-4 py-1.5 text-sm ${!docsOpen ? "bg-white/20 font-medium text-white" : "text-white/70 hover:bg-white/10"}`}
           >
             Chat
           </button>
           <button
             type="button"
             onClick={openDocs}
-            className={`rounded-full px-4 py-1.5 text-sm ${docsOpen ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover"}`}
+            className={`rounded-full px-4 py-1.5 text-sm ${docsOpen ? "bg-white/20 font-medium text-white" : "text-white/70 hover:bg-white/10"}`}
           >
             Documents
           </button>
@@ -423,11 +418,11 @@ export default function Home() {
   );
 
   return (
-    <div className="flex h-screen bg-canvas">
+    <div className="flex h-screen animate-fade-in overflow-visible bg-transparent">
       {dialog}
-      <div className="hidden w-[268px] shrink-0 md:block">{nav}</div>
+      <div className="hidden w-[268px] shrink-0 animate-fade-up md:block">{nav}</div>
 
-      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-visible">
         <header className="flex items-center gap-2 px-3 py-2 md:hidden">
           <IconButton label="Open menu" onClick={() => setShowNav(true)}>
             <IconMenu />
@@ -438,14 +433,14 @@ export default function Home() {
         {firstAsk ? (
           <GeneratingCanvas stage={stage} />
         ) : (
-          <div className="flex-1 overflow-y-auto">
+          <div key={conversationId ?? "new"} className="flex-1 overflow-y-auto">
             <div className="mx-auto max-w-3xl space-y-8 px-4 pb-40 pt-8 sm:px-6">
               {emptyChat && (
-                <div className="mx-auto mt-[12vh] max-w-xl animate-fade-up text-center">
-                  <h1 className="text-[40px] font-normal leading-tight tracking-tight text-ink sm:text-[44px]">
+                <div className="mx-auto mt-[12vh] max-w-xl text-center">
+                  <h1 className="animate-fade-up text-[40px] font-medium leading-tight tracking-tight text-white sm:text-[44px]">
                     {ready ? "Ask your documents" : processing ? "Reading your documents" : "Start by uploading a document"}
                   </h1>
-                  <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-muted">
+                  <p className="mx-auto mt-3 max-w-md animate-fade-up text-[15px] leading-relaxed text-white/75 [animation-delay:90ms]">
                     {processing && !ready
                       ? "This usually takes a few seconds. You can watch the progress on each document."
                       : ready
@@ -454,18 +449,19 @@ export default function Home() {
                   </p>
                   {ready > 0 ? (
                     <div className="mt-8 flex flex-wrap justify-center gap-2">
-                      {SUGGESTIONS.map((s) => (
+                      {SUGGESTIONS.map((s, i) => (
                         <button
                           key={s}
                           onClick={() => void ask(s)}
-                          className="rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink shadow-sm transition hover:bg-hover"
+                          style={{ animationDelay: `${160 + i * 70}ms` }}
+                          className="animate-fade-up rounded-full border border-line bg-white px-4 py-2 text-sm text-ink transition hover:bg-hover"
                         >
                           {s}
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <Button className="mt-7" onClick={openDocs}>
+                    <Button className="mt-7 animate-fade-up [animation-delay:160ms]" onClick={openDocs}>
                       <IconFolder /> Open documents
                     </Button>
                   )}
