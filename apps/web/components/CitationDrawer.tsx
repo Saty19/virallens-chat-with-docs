@@ -2,9 +2,8 @@
 
 import { useEffect } from "react";
 import type { Citation } from "@/lib/api";
-import { Chip, IconAlert, IconButton, IconX } from "./ui";
+import { IconAlert, IconButton, IconFile, IconX } from "./ui";
 
-/** Slide-over that shows the exact passage behind a citation. */
 export function CitationDrawer({ citation, onClose }: { citation: Citation | null; onClose: () => void }) {
   useEffect(() => {
     if (!citation) return;
@@ -17,47 +16,37 @@ export function CitationDrawer({ citation, onClose }: { citation: Citation | nul
   const c = citation;
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 animate-fade-in bg-ink-950/45 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade-in bg-ink/20" onClick={onClose} />
       <section
         role="dialog"
         aria-label={`Source ${c.n}`}
         key={`${c.chunkId}-${c.n}`}
-        className="glass-strong relative m-3 flex w-full max-w-[460px] animate-slide-in flex-col overflow-hidden rounded-2xl"
+        className="panel relative m-3 flex w-full max-w-[420px] animate-slide-in flex-col overflow-hidden rounded-3xl"
       >
-        <header className="flex items-start gap-3 border-b border-white/[0.08] p-5">
-          <span className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 px-2 text-sm font-semibold text-white">
-            {c.n}
+        <header className="flex items-start gap-3 p-5 pb-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f4f9] text-muted">
+            <IconFile className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Source</p>
-            <h2 className="truncate text-base font-semibold text-white">{c.documentName}</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Chip tone="indigo">Version {c.version}</Chip>
-              {c.page && <Chip>Page {c.page}</Chip>}
-              {c.outdated && (
-                <Chip tone="amber">
-                  <IconAlert className="h-3 w-3" /> A newer version exists
-                </Chip>
-              )}
-            </div>
+            <h2 className="truncate text-[15px] font-medium text-ink">{c.documentName}</h2>
+            <p className="mt-0.5 text-[12px] text-subtle">
+              {c.page ? `Page ${c.page}` : "Passage"}
+              {` · v${c.version}`}
+            </p>
           </div>
           <IconButton label="Close source" onClick={onClose}>
             <IconX />
           </IconButton>
         </header>
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto px-5 pb-5">
           {c.outdated && (
-            <p className="mb-4 rounded-xl border border-amber-400/25 bg-amber-400/[0.08] px-3.5 py-2.5 text-xs leading-relaxed text-amber-100">
-              This answer was written from version {c.version}. The document has been updated since, so ask again to get an answer from the
-              latest version.
+            <p className="mb-4 flex items-start gap-2 text-[13px] leading-relaxed text-warn">
+              <IconAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              Written from version {c.version}. Ask again to use the latest version.
             </p>
           )}
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">Exact passage</p>
-          <blockquote className="whitespace-pre-wrap rounded-xl border border-white/10 bg-white/[0.04] p-4 text-[13.5px] leading-relaxed text-slate-100">
-            {c.snippet}
-          </blockquote>
+          <p className="whitespace-pre-wrap text-[15px] leading-[1.7] text-[#3c4043]">{c.snippet}</p>
         </div>
-        <footer className="border-t border-white/[0.08] px-5 py-3 text-[11px] text-slate-400">Press Esc to close</footer>
       </section>
     </div>
   );

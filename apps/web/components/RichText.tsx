@@ -19,8 +19,8 @@ function inline(text: string, onCite: Cite, active: number | null, key = "") {
           key={k}
           onClick={() => onCite(n)}
           aria-label={`Show source ${n}`}
-          className={`mx-0.5 inline-flex h-[18px] min-w-[18px] animate-pop items-center justify-center rounded-md px-1 align-[2px] text-[10.5px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua-300/70 ${
-            active === n ? "bg-aqua-300 text-ink-950" : "bg-indigo-400/25 text-indigo-100 hover:bg-aqua-300 hover:text-ink-950"
+          className={`ml-1 inline-flex h-[18px] min-w-[18px] translate-y-[-1px] items-center justify-center rounded-full px-1 align-middle text-[10px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 ${
+            active === n ? "bg-ink text-white" : "bg-[#ececec] text-[#5f6368] hover:bg-[#e0e0e0] hover:text-ink"
           }`}
         >
           {n}
@@ -29,7 +29,7 @@ function inline(text: string, onCite: Cite, active: number | null, key = "") {
     }
     if (/^\*\*[^*]+\*\*$/.test(part))
       return (
-        <strong key={k} className="font-semibold text-white">
+        <strong key={k} className="font-semibold text-ink">
           {part.slice(2, -2)}
         </strong>
       );
@@ -89,7 +89,7 @@ function parse(text: string): Block[] {
 
 export function RichText({ text, onCite, active = null }: { text: string; onCite: Cite; active?: number | null }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4 text-[15.5px] leading-[1.75] text-ink">
       {parse(text).map((b, i) => {
         const k = String(i);
         switch (b.kind) {
@@ -99,22 +99,24 @@ export function RichText({ text, onCite, active = null }: { text: string; onCite
                 {inline(b.lines.join("\n"), onCite, active, k)}
               </p>
             );
-          case "quote":
+          case "quote": {
+            const lines = b.lines
+              .map((l) => l.replace(/^\s*[.…]{3}\s*/, "").replace(/\s*[.…]{3}\s*$/, ""))
+              .filter((l) => l.trim().length);
+            if (!lines.length) return null;
             return (
-              <blockquote
-                key={k}
-                className="whitespace-pre-wrap rounded-r-lg border-l-2 border-aqua-300/60 bg-white/[0.03] py-1.5 pl-3.5 pr-2 text-slate-200"
-              >
-                {inline(b.lines.join("\n"), onCite, active, k)}
+              <blockquote key={k} className="whitespace-pre-wrap border-l-2 border-[#dadce0] pl-4 text-[15px] leading-[1.7] text-[#3c4043]">
+                {inline(lines.join("\n"), onCite, active, k)}
               </blockquote>
             );
+          }
           case "ul":
           case "ol": {
             const List = b.kind;
             return (
               <List
                 key={k}
-                className={`space-y-1.5 pl-5 ${b.kind === "ul" ? "list-disc marker:text-aqua-300/70" : "list-decimal marker:text-slate-400"}`}
+                className={`space-y-1.5 pl-5 ${b.kind === "ul" ? "list-disc marker:text-[#80868b]" : "list-decimal marker:text-[#80868b]"}`}
               >
                 {b.items.map((it, j) => (
                   <li key={j} className="pl-1">
@@ -127,12 +129,12 @@ export function RichText({ text, onCite, active = null }: { text: string; onCite
           case "table": {
             const [head, ...body] = b.rows;
             return (
-              <div key={k} className="overflow-x-auto rounded-xl border border-white/10">
-                <table className="w-full border-collapse text-left text-[13px]">
+              <div key={k} className="overflow-x-auto rounded-xl border border-line">
+                <table className="w-full border-collapse text-left text-[13.5px]">
                   <thead>
-                    <tr className="bg-white/[0.06]">
+                    <tr className="bg-[#f8f9fa]">
                       {head.map((c, j) => (
-                        <th key={j} className="whitespace-nowrap px-3 py-2 font-semibold text-white">
+                        <th key={j} className="whitespace-nowrap px-3 py-2 font-medium text-ink">
                           {inline(c, onCite, active, `${k}-h${j}`)}
                         </th>
                       ))}
@@ -140,9 +142,9 @@ export function RichText({ text, onCite, active = null }: { text: string; onCite
                   </thead>
                   <tbody>
                     {body.map((r, ri) => (
-                      <tr key={ri} className="border-t border-white/[0.07] transition-colors hover:bg-white/[0.04]">
+                      <tr key={ri} className="border-t border-line">
                         {r.map((c, j) => (
-                          <td key={j} className={`px-3 py-2 text-slate-200 ${j === 0 ? "font-medium" : "tabular-nums"}`}>
+                          <td key={j} className={`px-3 py-2 text-[#3c4043] ${j === 0 ? "font-medium text-ink" : "tabular-nums"}`}>
                             {inline(c, onCite, active, `${k}-${ri}-${j}`)}
                           </td>
                         ))}

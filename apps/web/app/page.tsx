@@ -1,30 +1,31 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CitationDrawer } from "@/components/CitationDrawer";
+import { ComposerAura } from "@/components/ComposerAura";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { MessageView } from "@/components/MessageView";
-import { ThinkingIndicator } from "@/components/ThinkingIndicator";
+import { GeneratingCanvas, ThinkingIndicator } from "@/components/ThinkingIndicator";
 import {
   Button,
-  Chip,
   IconButton,
   IconChat,
+  IconEdit,
   IconFolder,
   IconLogout,
   IconMenu,
   IconPlus,
   IconSend,
+  IconSettings,
   IconTrash,
   IconX,
   Logo,
-  Sparkle,
+  SparkleDots,
   useConfirm,
 } from "@/components/ui";
 import { api, ApiError, type AskStage, type Citation, type Conversation, type DocumentItem, type Message, type User } from "@/lib/api";
 
-// Common questions for contracts and policies; a click asks them straight away.
 const SUGGESTIONS = [
   "What are the payment terms?",
   "What are the pricing plans?",
@@ -32,9 +33,8 @@ const SUGGESTIONS = [
   "What is the annual leave policy?",
 ];
 
-/** "gemini:gemini-3.1-flash-lite" -> "Gemini 3.1 Flash Lite" */
 function prettyModel(llm: string | null) {
-  if (!llm) return "Quotes only (no AI model)";
+  if (!llm) return "Quotes only";
   const id = llm.split(":").pop() ?? llm;
   return id
     .split(/[-_]/)
@@ -58,7 +58,8 @@ export default function Home() {
   const [stage, setStage] = useState<AskStage | null>(null);
   const [citation, setCitation] = useState<(Citation & { messageId: string }) | null>(null);
   const [showNav, setShowNav] = useState(false);
-  const [showDocs, setShowDocs] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [dialog, confirm] = useConfirm();
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -100,14 +101,12 @@ export default function Home() {
       .catch(handleAuth);
   }, [handleAuth, loadDocuments, loadConversations]);
 
-  // Poll while anything is processing (faster, so progress bars feel live).
   useEffect(() => {
     if (!documents.some((d) => d.status === "processing")) return;
     const t = setInterval(loadDocuments, 800);
     return () => clearInterval(t);
   }, [documents, loadDocuments]);
 
-  // When a version finishes processing, earlier answers that cite the replaced version must be re-flagged.
   const wasProcessing = useRef(false);
   useEffect(() => {
     const processing = documents.some((d) => d.status === "processing");
@@ -120,17 +119,14 @@ export default function Home() {
     wasProcessing.current = processing;
   }, [documents, conversationId, handleAuth]);
 
-  // Drop selections for documents that disappeared.
   useEffect(() => {
     setSelected((s) => new Set([...s].filter((id) => documents.some((d) => d.id === id))));
   }, [documents]);
 
   useEffect(() => {
-    // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect must return nothing or a cleanup function.
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, asking, stage]);
 
-  // Keep the reveal "typing" in view as it grows.
   useEffect(() => {
     if (!fresh) return;
     const t = setInterval(() => {
@@ -143,7 +139,6 @@ export default function Home() {
     };
   }, [fresh]);
 
-  // Auto-grow the question box.
   useEffect(() => {
     const el = input.current;
     if (!el) return;
@@ -155,6 +150,7 @@ export default function Home() {
     setConversationId(undefined);
     setMessages([]);
     setCitation(null);
+    setDocsOpen(false);
     setShowNav(false);
     input.current?.focus();
   }
@@ -163,19 +159,20 @@ export default function Home() {
     setConversationId(id);
     setFresh(null);
     setCitation(null);
+    setDocsOpen(false);
     setShowNav(false);
     setMessages((await api.messages(id)).messages);
   }
 
   async function onDocumentsChanged() {
     await loadDocuments();
-    // Deleting a document can scrub answers in the open conversation.
     if (conversationId) setMessages((await api.messages(conversationId)).messages);
   }
 
   async function ask(text: string) {
     const q = text.trim();
     if (!q || asking) return;
+    setDocsOpen(false);
     setQuestion("");
     setAsking(true);
     setStage(null);
@@ -191,7 +188,6 @@ export default function Home() {
       },
     ]);
     try {
-      // Each real stage stays on screen long enough to read, even when the server moves on quickly.
       let shown = Promise.resolve();
       const onStage = (s: AskStage) => {
         shown = shown.then(() => {
@@ -243,47 +239,62 @@ export default function Home() {
 
   if (!user)
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="flex items-center gap-3 text-sm text-slate-400">
-          <Sparkle className="h-5 w-5 animate-spin-slow" /> Loading your workspace…
+      <div className="flex h-screen items-center justify-center bg-canvas">
+        <div className="flex items-center gap-3 text-sm text-muted">
+          <SparkleDots /> Loading your workspace…
         </div>
       </div>
     );
 
   const ready = documents.filter((d) => d.activeVersion !== null).length;
   const processing = documents.some((d) => d.status === "processing");
-  const current = conversations.find((c) => c.id === conversationId);
+  const emptyChat = messages.length === 0 && !asking;
+  const firstAsk = asking && messages.filter((m) => m.role === "assistant").length === 0;
 
-  const nav = (solid = false) => (
-    <nav className={`${solid ? "glass-strong" : "glass"} flex h-full flex-col overflow-hidden rounded-2xl`}>
-      <div className="flex items-center justify-between p-4">
+  const navItem = (active: boolean, onClick: () => void, icon: ReactNode, label: string) => (
+    <button
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-left text-sm transition ${
+        active ? "bg-hover text-ink" : "text-ink hover:bg-hover/70"
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+
+  const nav = (
+    <nav className="flex h-full flex-col bg-surface">
+      <div className="flex items-center justify-between px-4 py-4">
         <Logo />
         <IconButton label="Close menu" onClick={() => setShowNav(false)} className="md:hidden">
           <IconX />
         </IconButton>
       </div>
-      <div className="px-3">
-        <Button variant="ghost" className="w-full" onClick={newChat}>
-          <IconPlus /> New chat
-        </Button>
+      <div className="space-y-0.5 px-3">
+        {navItem(emptyChat && !docsOpen, newChat, <IconEdit className="h-4 w-4" />, "New chat")}
+        {navItem(docsOpen, () => {
+          setDocsOpen(true);
+          setShowNav(false);
+        }, <IconFolder className="h-4 w-4" />, "Documents")}
       </div>
-      <p className="px-5 pb-1.5 pt-5 text-[11px] font-medium uppercase tracking-wider text-slate-500">Recent chats</p>
+      <p className="px-6 pb-1.5 pt-6 text-[11px] font-medium uppercase tracking-wider text-subtle">All</p>
       <ul className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
-        {conversations.length === 0 && <li className="px-3 py-2 text-xs text-slate-500">Your chats will appear here.</li>}
+        {conversations.length === 0 && <li className="px-4 py-2 text-xs text-subtle">Your chats will appear here.</li>}
         {conversations.map((c) => (
           <li key={c.id} className="group relative flex items-center">
             <button
               onClick={() => void openConversation(c.id)}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 pr-9 text-left text-[13px] transition ${
-                c.id === conversationId ? "bg-white/[0.1] text-white" : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
+              className={`flex w-full items-center gap-2.5 rounded-full px-3 py-2 pr-9 text-left text-[13px] transition ${
+                c.id === conversationId && !docsOpen ? "bg-hover text-ink" : "text-muted hover:bg-hover hover:text-ink"
               }`}
             >
-              <IconChat className={`h-3.5 w-3.5 shrink-0 ${c.id === conversationId ? "text-aqua-300" : "text-slate-500"}`} />
+              <IconChat className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{c.title}</span>
             </button>
             <IconButton
               label="Delete conversation"
-              className="absolute right-1 h-7 w-7 opacity-0 transition hover:!text-rose-300 focus-visible:opacity-100 group-hover:opacity-100"
+              className="absolute right-1 h-7 w-7 opacity-0 transition hover:!text-danger focus-visible:opacity-100 group-hover:opacity-100"
               onClick={async () => {
                 await api.deleteConversation(c.id);
                 if (c.id === conversationId) newChat();
@@ -295,189 +306,212 @@ export default function Home() {
           </li>
         ))}
       </ul>
-      <div className="space-y-2 border-t border-white/[0.08] p-3">
-        <div className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-xs font-semibold uppercase text-white">
+      <div className="relative p-3">
+        <button
+          onClick={() => setAccountOpen((o) => !o)}
+          className="flex w-full items-center gap-2.5 rounded-full px-2 py-1.5 text-left hover:bg-hover"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-semibold uppercase text-white">
             {user.email[0]}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-slate-200">{user.email}</p>
-            <p className="truncate text-[11px] text-slate-500">{prettyModel(llm)}</p>
+            <p className="truncate text-xs font-medium text-ink">{user.email}</p>
+            <p className="truncate text-[11px] text-subtle">{prettyModel(llm)}</p>
           </div>
-          <IconButton label="Sign out" onClick={() => void logout()}>
-            <IconLogout />
-          </IconButton>
-        </div>
-        <button
-          onClick={() => void deleteAccount()}
-          className="w-full rounded-lg px-2 py-1 text-left text-[11px] text-slate-500 transition hover:text-rose-300"
-        >
-          Delete account
+          <IconSettings className="h-4 w-4 text-subtle" />
         </button>
+        {accountOpen && (
+          <div className="panel absolute bottom-16 left-3 right-3 z-20 overflow-hidden rounded-2xl py-1">
+            <button onClick={() => void logout()} className="flex w-full items-center gap-2 px-3 py-2 text-sm text-ink hover:bg-hover">
+              <IconLogout className="h-4 w-4" /> Sign out
+            </button>
+            <button onClick={() => void deleteAccount()} className="flex w-full items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-red-50">
+              Delete account
+            </button>
+          </div>
+        )}
       </div>
     </nav>
   );
 
-  const docs = (solid = false) => (
-    <DocumentsPanel
-      solid={solid}
-      documents={documents}
-      selected={selected}
-      onToggle={(id) =>
-        setSelected((s) => {
-          const n = new Set(s);
-          if (n.has(id)) n.delete(id);
-          else n.add(id);
-          return n;
-        })
-      }
-      onChange={() => void onDocumentsChanged()}
-      onClose={() => setShowDocs(false)}
-    />
+  const openDocs = () => {
+    setDocsOpen(true);
+    setShowNav(false);
+  };
+
+  const composer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void ask(question);
+      }}
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-5"
+    >
+      <div className="pointer-events-auto mx-auto max-w-[760px]">
+        {emptyChat && ready > 0 && (
+          <div className="mb-3 flex justify-center">
+            <Button type="button" variant="pill" size="sm" onClick={openDocs}>
+              Explore
+            </Button>
+          </div>
+        )}
+        <div className="relative">
+          <ComposerAura active={!question.trim() && !asking} />
+          <div
+            className={`relative z-10 flex items-end gap-1 rounded-full bg-surface px-2 py-1.5 ${
+              question.trim() || asking
+                ? "border border-line shadow-[0_1px_6px_rgb(60_64_67_/_0.15),0_8px_24px_rgb(60_64_67_/_0.08)]"
+                : "border border-transparent"
+            }`}
+          >
+          <IconButton
+            type="button"
+            label="Open documents"
+            className="h-10 w-10"
+            onClick={openDocs}
+          >
+            <IconPlus className="h-5 w-5" />
+          </IconButton>
+          <textarea
+            ref={input}
+            rows={1}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void ask(question);
+              }
+            }}
+            placeholder={ready ? "Ask about your documents" : "Upload a document first"}
+            disabled={ready === 0}
+            maxLength={2000}
+            aria-label="Your question"
+            className="max-h-40 flex-1 resize-none bg-transparent py-2.5 text-[15px] text-ink outline-none placeholder:text-subtle disabled:cursor-not-allowed"
+          />
+          <span className="hidden pb-2.5 pr-1 text-xs text-subtle sm:block">{prettyModel(llm)}</span>
+          <button
+            type="submit"
+            aria-label="Ask"
+            disabled={asking || !question.trim()}
+            className={`mb-0.5 mr-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${
+              question.trim() && !asking ? "bg-brand text-white hover:bg-brand-hover" : "bg-[#1f1f1f] text-white opacity-40"
+            }`}
+          >
+            {asking ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <IconSend className="h-5 w-5" />}
+          </button>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-center gap-1">
+          <button
+            type="button"
+            onClick={() => setDocsOpen(false)}
+            className={`rounded-full px-4 py-1.5 text-sm ${!docsOpen ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover"}`}
+          >
+            Chat
+          </button>
+          <button
+            type="button"
+            onClick={openDocs}
+            className={`rounded-full px-4 py-1.5 text-sm ${docsOpen ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover"}`}
+          >
+            Documents
+          </button>
+        </div>
+      </div>
+    </form>
   );
 
   return (
-    <div className="grid h-screen grid-cols-1 gap-3 p-3 md:grid-cols-[264px_1fr] lg:grid-cols-[264px_1fr_340px]">
+    <div className="flex h-screen bg-canvas">
       {dialog}
-      <div className="hidden min-h-0 md:block">{nav()}</div>
+      <div className="hidden w-[268px] shrink-0 md:block">{nav}</div>
 
-      {/* Chat */}
-      <main className="glass flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl">
-        <header className="flex items-center gap-2 border-b border-white/[0.08] px-4 py-3 sm:px-6">
-          <IconButton label="Open menu" className="md:hidden" onClick={() => setShowNav(true)}>
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-2 px-3 py-2 md:hidden">
+          <IconButton label="Open menu" onClick={() => setShowNav(true)}>
             <IconMenu />
           </IconButton>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-semibold text-white">{current?.title ?? "New chat"}</h1>
-            <p className="truncate text-xs text-slate-400">
-              {selected.size
-                ? `Answering from ${selected.size} selected document${selected.size === 1 ? "" : "s"}`
-                : ready
-                  ? `Answering from all ${ready} ready document${ready === 1 ? "" : "s"}`
-                  : "No documents ready yet"}
-            </p>
-          </div>
-          <span className="hidden sm:block">
-            <Chip tone={llm ? "indigo" : "sky"}>
-              <Sparkle className="h-3 w-3" /> {prettyModel(llm)}
-            </Chip>
-          </span>
-          <IconButton label="Open documents" className="lg:hidden" onClick={() => setShowDocs(true)}>
-            <IconFolder />
-          </IconButton>
+          <Logo compact />
         </header>
 
-        <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-            {messages.length === 0 && (
-              <div className="mx-auto mt-[8vh] max-w-xl animate-fade-up text-center">
-                <div className="glass mx-auto flex h-14 w-14 items-center justify-center rounded-2xl">
-                  <Sparkle className="h-7 w-7" />
-                </div>
-                <h2 className="mt-5 text-3xl font-semibold tracking-tight text-white">
-                  {ready ? (
-                    <>
-                      What would you like to <span className="text-gradient animate-gradient-text">know?</span>
-                    </>
-                  ) : processing ? (
-                    "Reading your documents…"
+        {firstAsk ? (
+          <GeneratingCanvas stage={stage} />
+        ) : (
+          <div className="flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-3xl space-y-8 px-4 pb-40 pt-8 sm:px-6">
+              {emptyChat && (
+                <div className="mx-auto mt-[12vh] max-w-xl animate-fade-up text-center">
+                  <h1 className="text-[40px] font-normal leading-tight tracking-tight text-ink sm:text-[44px]">
+                    {ready ? "Ask your documents" : processing ? "Reading your documents" : "Start by uploading a document"}
+                  </h1>
+                  <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-muted">
+                    {processing && !ready
+                      ? "This usually takes a few seconds. You can watch the progress on each document."
+                      : ready
+                        ? "New look, organised workspace. Ask in plain language — every answer cites the source."
+                        : "Add a PDF, Word file or text note. It takes a few seconds to read, then you can ask anything about it."}
+                  </p>
+                  {ready > 0 ? (
+                    <div className="mt-8 flex flex-wrap justify-center gap-2">
+                      {SUGGESTIONS.map((s) => (
+                        <button
+                          key={s}
+                          onClick={() => void ask(s)}
+                          className="rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink shadow-sm transition hover:bg-hover"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
                   ) : (
-                    "Start by uploading a document"
+                    <Button className="mt-7" onClick={openDocs}>
+                      <IconFolder /> Open documents
+                    </Button>
                   )}
-                </h2>
-                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
-                  {processing && !ready
-                    ? "This usually takes a few seconds. You can watch the progress on each document."
-                    : ready
-                      ? "Ask in plain language. Every answer points to the exact document, version and page, and says so when your documents don't cover it."
-                      : "Add a PDF, Word file or text note on the right. It takes a few seconds to read, then you can ask anything about it."}
-                </p>
-                {ready > 0 ? (
-                  <div className="mt-8 grid gap-2.5 text-left sm:grid-cols-2">
-                    {SUGGESTIONS.map((s, i) => (
-                      <button
-                        key={s}
-                        onClick={() => void ask(s)}
-                        style={{ animationDelay: `${120 + i * 70}ms` }}
-                        className="glass group animate-fade-up rounded-xl px-4 py-3 text-left text-sm text-slate-200 transition duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua-300/70"
-                      >
-                        {s}
-                        <IconSend className="float-right mt-0.5 h-4 w-4 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-aqua-300" />
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <Button className="mt-7 lg:hidden" onClick={() => setShowDocs(true)}>
-                    <IconFolder /> Open documents
-                  </Button>
-                )}
-              </div>
-            )}
-            {messages.map((m) => (
-              <MessageView
-                key={m.id}
-                message={m}
-                fresh={m.id === fresh}
-                activeCitation={citation?.messageId === m.id ? citation.n : null}
-                onCite={(c) => setCitation({ ...c, messageId: m.id })}
-              />
-            ))}
-            {asking && <ThinkingIndicator stage={stage} />}
-            <div ref={bottom} />
+                </div>
+              )}
+              {messages.map((m) => (
+                <MessageView
+                  key={m.id}
+                  message={m}
+                  fresh={m.id === fresh}
+                  activeCitation={citation?.messageId === m.id ? citation.n : null}
+                  onCite={(c) => setCitation({ ...c, messageId: m.id })}
+                />
+              ))}
+              {asking && !firstAsk && <ThinkingIndicator stage={stage} />}
+              <div ref={bottom} />
+            </div>
           </div>
-        </div>
+        )}
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void ask(question);
-          }}
-          className="px-4 pb-4 sm:px-6"
-        >
-          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-white/12 bg-white/[0.05] p-2 pl-4 shadow-xl shadow-black/20 transition focus-within:border-aqua-300/50 focus-within:bg-white/[0.07] focus-within:ring-4 focus-within:ring-aqua-400/10">
-            <textarea
-              ref={input}
-              rows={1}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void ask(question);
-                }
-              }}
-              placeholder={ready ? "Ask about your documents…" : "Upload a document first"}
-              disabled={ready === 0}
-              maxLength={2000}
-              aria-label="Your question"
-              className="max-h-40 flex-1 resize-none bg-transparent py-2 text-[14.5px] text-white outline-none placeholder:text-slate-500 disabled:cursor-not-allowed"
-            />
-            <Button aria-label="Ask" disabled={asking || !question.trim()} className="h-9 w-9 shrink-0 !px-0">
-              {asking ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <IconSend />}
-            </Button>
-          </div>
-          <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] text-slate-500">
-            Answers come only from your documents. Click a number to see the exact passage.
-          </p>
-        </form>
+        {composer}
       </main>
 
-      <div className="hidden min-h-0 lg:block">{docs()}</div>
-
-      {/* Small screens: panels slide in over the chat */}
       {showNav && (
         <div className="fixed inset-0 z-30 md:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-ink-950/60 backdrop-blur-sm" onClick={() => setShowNav(false)} />
-          <div className="absolute inset-y-3 left-3 w-[280px] animate-fade-up">{nav(true)}</div>
-        </div>
-      )}
-      {showDocs && (
-        <div className="fixed inset-0 z-30 lg:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-ink-950/60 backdrop-blur-sm" onClick={() => setShowDocs(false)} />
-          <div className="absolute inset-y-3 right-3 w-[min(360px,calc(100vw-24px))] animate-slide-in">{docs(true)}</div>
+          <div className="absolute inset-0 animate-fade-in bg-ink/20" onClick={() => setShowNav(false)} />
+          <div className="absolute inset-y-0 left-0 w-[280px] animate-fade-up bg-surface shadow-xl">{nav}</div>
         </div>
       )}
 
+      <DocumentsPanel
+        open={docsOpen}
+        onOpen={() => setDocsOpen(true)}
+        onClose={() => setDocsOpen(false)}
+        documents={documents}
+        selected={selected}
+        onToggle={(id) =>
+          setSelected((s) => {
+            const n = new Set(s);
+            if (n.has(id)) n.delete(id);
+            else n.add(id);
+            return n;
+          })
+        }
+        onChange={() => void onDocumentsChanged()}
+      />
       <CitationDrawer citation={citation} onClose={() => setCitation(null)} />
     </div>
   );

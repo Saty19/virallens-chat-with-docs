@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 /* ---------- Icons (inline, stroke-based, 1.75px) ---------- */
 type IconProps = { className?: string };
@@ -22,7 +22,7 @@ const icon = (d: React.ReactNode) =>
     );
   };
 export const IconPlus = icon(<path d="M12 5v14M5 12h14" />);
-export const IconSend = icon(<path d="M5 12h13M13 6l6 6-6 6" />);
+export const IconSend = icon(<path d="M12 19V5M6 11l6-6 6 6" />);
 export const IconUpload = icon(
   <>
     <path d="M12 16V4M7 9l5-5 5 5" />
@@ -52,46 +52,78 @@ export const IconFolder = icon(<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2
 export const IconLogout = icon(<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" />);
 export const IconQuote = icon(<path d="M7 7h4v4H7c0 3 1 4 3 5M14 7h4v4h-4c0 3 1 4 3 5" />);
 export const IconBook = icon(<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5ZM8 7h7" />);
+export const IconCopy = icon(
+  <>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </>,
+);
+export const IconFile = icon(
+  <>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+    <path d="M14 3v5h5" />
+  </>,
+);
+export const IconMore = icon(
+  <>
+    <circle cx="12" cy="5" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
+  </>,
+);
+export const IconEdit = icon(
+  <>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </>,
+);
+export const IconChevron = icon(<path d="M6 9l6 6 6-6" />);
+export const IconSettings = icon(
+  <>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H8.5A1.7 1.7 0 0 0 9.5 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V8.5a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+  </>,
+);
 
-/** The app mark: a sparkle, like a spark of insight. */
+/** Four-point sparkle in Google colours (solid fills, no gradient). */
 export function Sparkle({ className = "h-5 w-5" }: IconProps) {
-  // Unique per instance: a shared id breaks when the first copy sits in a hidden panel.
-  const id = `spark-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a5b4fc" />
-          <stop offset="0.55" stopColor="#67e8f9" />
-          <stop offset="1" stopColor="#f0abfc" />
-        </linearGradient>
-      </defs>
-      <path fill={`url(#${id})`} d="M12 2c.6 4.7 3.3 7.4 8 8-4.7.6-7.4 3.3-8 8-.6-4.7-3.3-7.4-8-8 4.7-.6 7.4-3.3 8-8Z" />
-      <path
-        fill={`url(#${id})`}
-        opacity=".7"
-        d="M19 15c.25 1.8 1.2 2.75 3 3-1.8.25-2.75 1.2-3 3-.25-1.8-1.2-2.75-3-3 1.8-.25 2.75-1.2 3-3Z"
-      />
+      <path fill="#4285F4" d="M12 2l2.2 8.2L12 12l-2.2-1.8Z" />
+      <path fill="#EA4335" d="M22 12l-8.2 2.2L12 12l1.8-2.2Z" />
+      <path fill="#FBBC05" d="M12 22l-2.2-8.2L12 12l2.2 1.8Z" />
+      <path fill="#34A853" d="M2 12l8.2-2.2L12 12l-1.8 2.2Z" />
     </svg>
   );
 }
 
-export function Logo() {
+export function SparkleDots({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1 ${className}`} aria-hidden>
+      {[0, 1, 2].map((i) => (
+        <svg
+          key={i}
+          viewBox="0 0 12 12"
+          className="h-3 w-3 animate-spark text-muted"
+          style={{ animationDelay: `${i * 180}ms` }}
+        >
+          <path fill="currentColor" d="M6 0l1.2 4.4L6 6 4.8 4.4ZM12 6l-4.4 1.2L6 6l1.2-1.6ZM6 12l-1.2-4.4L6 6l1.2 1.6ZM0 6l4.4-1.2L6 6 4.8 7.2Z" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="glass flex h-9 w-9 items-center justify-center rounded-xl">
-        <Sparkle />
-      </div>
-      <div className="leading-tight">
-        <p className="text-[15px] font-semibold tracking-tight text-white">DocChat</p>
-        <p className="text-[11px] text-slate-400">Answers with sources</p>
-      </div>
+      <Sparkle className="h-7 w-7" />
+      {!compact && <p className="text-[18px] font-medium tracking-tight text-ink">DocChat</p>}
     </div>
   );
 }
 
-/* ---------- Buttons, chips, progress ---------- */
-const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua-300/70 focus-visible:ring-offset-0";
+const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-0";
 
 export function Button({
   variant = "primary",
@@ -99,17 +131,17 @@ export function Button({
   className = "",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "ghost" | "danger" | "subtle";
+  variant?: "primary" | "ghost" | "danger" | "subtle" | "pill";
   size?: "sm" | "md";
 }) {
-  const base = `inline-flex items-center justify-center gap-2 rounded-xl font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 ${focus}`;
+  const base = `inline-flex items-center justify-center gap-2 font-medium transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 ${focus}`;
   const sizes = { sm: "h-8 px-3 text-xs", md: "h-10 px-4 text-sm" };
   const variants = {
-    primary:
-      "bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 bg-[length:200%_100%] bg-left text-white shadow-lg shadow-indigo-900/40 hover:bg-right hover:shadow-indigo-700/40 [transition:background-position_.5s,box-shadow_.2s,transform_.1s]",
-    ghost: "border border-white/12 bg-white/[0.04] text-slate-200 hover:border-white/25 hover:bg-white/[0.09]",
-    subtle: "text-slate-300 hover:bg-white/[0.07] hover:text-white",
-    danger: "text-rose-300 hover:bg-rose-500/10 hover:text-rose-200",
+    primary: "rounded-full bg-brand text-white hover:bg-brand-hover",
+    ghost: "rounded-full border border-line bg-surface text-ink hover:bg-hover",
+    subtle: "rounded-full text-ink hover:bg-hover",
+    danger: "rounded-full text-danger hover:bg-red-50",
+    pill: "rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-hover",
   };
   return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props} />;
 }
@@ -119,7 +151,7 @@ export function IconButton({ label, className = "", ...props }: React.ButtonHTML
     <button
       aria-label={label}
       title={label}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/[0.08] hover:text-white ${focus} ${className}`}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-hover hover:text-ink ${focus} ${className}`}
       {...props}
     />
   );
@@ -127,12 +159,12 @@ export function IconButton({ label, className = "", ...props }: React.ButtonHTML
 
 type Tone = "green" | "indigo" | "rose" | "amber" | "slate" | "sky";
 const tones: Record<Tone, string> = {
-  green: "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
-  indigo: "border-indigo-400/30 bg-indigo-400/12 text-indigo-200",
-  rose: "border-rose-400/30 bg-rose-400/10 text-rose-200",
-  amber: "border-amber-400/30 bg-amber-400/10 text-amber-200",
-  slate: "border-white/10 bg-white/[0.05] text-slate-300",
-  sky: "border-sky-400/30 bg-sky-400/10 text-sky-200",
+  green: "bg-green-50 text-ok",
+  indigo: "bg-blue-50 text-brand",
+  rose: "bg-red-50 text-danger",
+  amber: "bg-amber-50 text-warn",
+  slate: "bg-hover text-muted",
+  sky: "bg-sky-50 text-sky-800",
 };
 export function Chip({
   tone = "slate",
@@ -146,10 +178,7 @@ export function Chip({
   title?: string;
 }) {
   return (
-    <span
-      title={title}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${tones[tone]} ${className}`}
-    >
+    <span title={title} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${tones[tone]} ${className}`}>
       {children}
     </span>
   );
@@ -157,10 +186,10 @@ export function Chip({
 
 export function Dot({ tone, pulse }: { tone: "green" | "indigo" | "rose" | "amber"; pulse?: boolean }) {
   const c = {
-    green: "bg-emerald-400",
-    indigo: "bg-indigo-400",
-    rose: "bg-rose-400",
-    amber: "bg-amber-400",
+    green: "bg-ok",
+    indigo: "bg-brand",
+    rose: "bg-danger",
+    amber: "bg-warn",
   }[tone];
   return (
     <span className="relative inline-flex h-1.5 w-1.5">
@@ -174,30 +203,20 @@ export function Progress({ value, tone = "brand" }: { value: number; tone?: "bra
   const pct = Math.max(4, Math.min(100, Math.round(value * 100)));
   return (
     <div
-      className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]"
+      className="h-1.5 w-full overflow-hidden rounded-full bg-line"
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
     >
       <div
-        className={`h-full rounded-full transition-[width] duration-500 ease-out ${tone === "rose" ? "bg-rose-400" : "animate-stripes bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300"}`}
-        style={{
-          width: `${pct}%`,
-          ...(tone === "brand"
-            ? {
-                backgroundImage:
-                  "linear-gradient(135deg, rgb(255 255 255 / .18) 25%, transparent 25%, transparent 50%, rgb(255 255 255 / .18) 50%, rgb(255 255 255 / .18) 75%, transparent 75%), linear-gradient(90deg, #818cf8, #a78bfa, #67e8f9)",
-                backgroundSize: "24px 24px, 100% 100%",
-              }
-            : {}),
-        }}
+        className={`h-full rounded-full transition-[width] duration-500 ease-out ${tone === "rose" ? "bg-danger" : "bg-brand"}`}
+        style={{ width: `${pct}%` }}
       />
     </div>
   );
 }
 
-/* ---------- Confirm dialog (replaces window.confirm) ---------- */
 export interface ConfirmOptions {
   title: string;
   body: React.ReactNode;
@@ -221,22 +240,17 @@ export function useConfirm() {
   });
   const dialog = state ? (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 animate-fade-in bg-ink-950/60 backdrop-blur-sm" onClick={() => close(false)} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        className="glass-strong relative w-full max-w-md animate-pop rounded-2xl p-6"
-      >
-        <h2 id="confirm-title" className="text-base font-semibold text-white">
+      <div className="absolute inset-0 animate-fade-in bg-ink/30" onClick={() => close(false)} />
+      <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="panel relative w-full max-w-md animate-pop rounded-3xl p-6">
+        <h2 id="confirm-title" className="text-base font-semibold text-ink">
           {state.title}
         </h2>
-        <div className="mt-2 text-sm leading-relaxed text-slate-300">{state.body}</div>
+        <div className="mt-2 text-sm leading-relaxed text-muted">{state.body}</div>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => close(false)}>
             {state.cancel ?? "Cancel"}
           </Button>
-          <Button autoFocus onClick={() => close(true)} className={state.danger ? "!bg-none bg-rose-500 hover:bg-rose-400" : ""}>
+          <Button autoFocus onClick={() => close(true)} className={state.danger ? "bg-danger hover:bg-red-700" : ""}>
             {state.confirm}
           </Button>
         </div>

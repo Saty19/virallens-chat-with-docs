@@ -3,21 +3,13 @@
 import { useEffect, useState } from "react";
 import type { Citation, Message } from "@/lib/api";
 import { RichText } from "./RichText";
-import { Chip, IconAlert, IconQuote, IconSearch, Sparkle, usePrefersReducedMotion } from "./ui";
+import { IconAlert, IconCheck, IconCopy, IconFile, IconSearch, Sparkle, usePrefersReducedMotion } from "./ui";
 
-const STATUS_NOTE: Partial<Record<Message["status"], { text: string; tone: "amber" | "sky" | "rose" }>> = {
-  unverified: {
-    text: "This answer cites no sources. Treat it as unverified.",
-    tone: "amber",
-  },
-  extractive: {
-    text: "Quoted directly from your documents (no AI model is set up).",
-    tone: "sky",
-  },
-  error: { text: "Something went wrong", tone: "rose" },
-};
+function displayContent(message: Message) {
+  if (message.status !== "extractive") return message.content;
+  return message.content.replace(/^No language model is configured[\s\S]*?:\n+/, "");
+}
 
-/** Reveals text word by word, like a model typing; instant when motion is reduced. */
 function useReveal(text: string, enabled: boolean) {
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(enabled ? 0 : text.length);
@@ -30,14 +22,11 @@ function useReveal(text: string, enabled: boolean) {
     let raf = 0;
     let last = performance.now();
     const step = (now: number) => {
-      // About 90 characters per second, but never slower than 2.5 s total.
       const rate = Math.max(90, text.length / 2.5) / 1000;
       pos = Math.min(text.length, pos + (now - last) * rate);
       last = now;
-      // Snap to the end of a word so chips and words never appear half-drawn.
       let cut = Math.floor(pos);
       const lineStart = text.lastIndexOf("\n", cut - 1) + 1;
-      // Table rows appear whole, so a half-typed row never flashes as plain text.
       const end = text.startsWith("|", lineStart) ? text.indexOf("\n", cut) : text.indexOf(" ", cut);
       cut = end === -1 ? text.length : Math.max(cut, end);
       pos = Math.max(pos, cut);
@@ -58,12 +47,14 @@ interface Props {
 }
 
 export function MessageView({ message, fresh = false, activeCitation = null, onCite }: Props) {
-  const { visible, done } = useReveal(message.content, fresh && message.role === "assistant");
+  const body = displayContent(message);
+  const { visible, done } = useReveal(body, fresh && message.role === "assistant");
+  const [copied, setCopied] = useState(false);
 
   if (message.role === "user") {
     return (
       <div className="flex animate-fade-up justify-end">
-        <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-gradient-to-br from-indigo-500/90 to-violet-600/90 px-4 py-2.5 text-[14.5px] leading-relaxed text-white shadow-lg shadow-indigo-950/40">
+        <div className="max-w-[min(72%,42rem)] whitespace-pre-wrap rounded-[24px] bg-[#f0f4f9] px-5 py-3 text-[15.5px] leading-relaxed text-ink">
           {message.content}
         </div>
       </div>
@@ -74,73 +65,91 @@ export function MessageView({ message, fresh = false, activeCitation = null, onC
     const c = message.citations.find((x) => x.n === n);
     if (c) onCite(c);
   };
-  const note = STATUS_NOTE[message.status];
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(body);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* ignore */
+    }
+  }
 
   if (message.status === "not_found") {
     return (
-      <div className="flex animate-fade-up gap-3">
+      <div className="flex animate-fade-up gap-3.5">
         <Avatar />
-        <div className="glass max-w-[85%] rounded-2xl rounded-tl-md px-4 py-3">
-          <p className="flex items-center gap-2 text-sm font-medium text-white">
-            <IconSearch className="h-4 w-4 text-slate-400" /> Not in your documents
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="flex items-center gap-2 text-[15px] font-medium text-ink">
+            <IconSearch className="h-4 w-4 text-muted" /> Not in your documents
           </p>
-          <p className="mt-1 text-[14.5px] leading-relaxed text-slate-300">{visible}</p>
+          <p className="mt-2 text-[15.5px] leading-relaxed text-muted">{visible}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex animate-fade-up gap-3">
+    <div className="group/msg flex animate-fade-up gap-3.5">
       <Avatar />
-      <div className="min-w-0 max-w-[85%] flex-1 space-y-2.5">
+      <div className="min-w-0 flex-1 pt-0.5">
         <div
-          className={`rounded-2xl rounded-tl-md px-4 py-3 text-[14.5px] leading-relaxed ${
+          className={
             message.status === "removed"
-              ? "border border-dashed border-white/20 italic text-slate-400"
+              ? "italic text-muted"
               : message.status === "error"
-                ? "border border-rose-400/25 bg-rose-500/10 text-rose-100"
-                : "glass text-slate-100"
-          }`}
+                ? "rounded-2xl bg-red-50 px-4 py-3 text-danger"
+                : ""
+          }
         >
           <RichText text={visible} onCite={cite} active={activeCitation} />
-          {!done && <span className="mt-1 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-aqua-300/80" />}
+          {!done && <span className="mt-1 inline-block h-4 w-[2px] animate-pulse bg-ink/50" />}
         </div>
-        {done && note && message.status !== "error" && (
-          <p className="animate-fade-in">
-            <Chip tone={note.tone}>
-              {message.status === "extractive" ? <IconQuote className="h-3 w-3" /> : <IconAlert className="h-3 w-3" />}
-              {note.text}
-            </Chip>
-          </p>
+
+        {done && (
+          <div className="mt-3 flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void copy()}
+              aria-label={copied ? "Copied" : "Copy answer"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-subtle opacity-0 transition hover:bg-hover hover:text-ink group-hover/msg:opacity-100 focus-visible:opacity-100"
+            >
+              {copied ? <IconCheck className="h-4 w-4" /> : <IconCopy className="h-4 w-4" />}
+            </button>
+            {message.status === "extractive" && <span className="text-[12px] text-subtle">Quoted from your documents</span>}
+            {message.status === "unverified" && (
+              <span className="inline-flex items-center gap-1 text-[12px] text-warn">
+                <IconAlert className="h-3.5 w-3.5" /> No sources
+              </span>
+            )}
+          </div>
         )}
+
         {done && message.citations.length > 0 && (
-          <div className="animate-fade-up">
-            <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500">Sources</p>
-            <div className="flex flex-wrap gap-1.5">
-              {message.citations.map((c, i) => (
-                <button
-                  key={c.n}
-                  onClick={() => onCite(c)}
-                  style={{ animationDelay: `${i * 60}ms` }}
-                  className={`inline-flex max-w-full animate-fade-up items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua-300/70 ${
-                    activeCitation === c.n
-                      ? "border-aqua-300/60 bg-aqua-400/15 text-white"
-                      : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white"
-                  }`}
-                >
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded bg-indigo-400/30 px-1 text-[10px] font-semibold text-indigo-100">
-                    {c.n}
-                  </span>
-                  <span className="truncate font-medium">{c.documentName}</span>
-                  <span className="shrink-0 text-slate-400">
-                    v{c.version}
-                    {c.page ? ` · p.${c.page}` : ""}
-                  </span>
-                  {c.outdated && <span className="shrink-0 rounded bg-amber-400/15 px-1 text-[10px] text-amber-200">older version</span>}
-                </button>
-              ))}
-            </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {message.citations.map((c) => (
+              <button
+                key={c.n}
+                onClick={() => onCite(c)}
+                className={`flex max-w-[240px] items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 ${
+                  activeCitation === c.n ? "border-ink/20 bg-[#f0f4f9]" : "border-line bg-surface hover:bg-[#f8f9fa]"
+                }`}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f0f4f9] text-muted">
+                  <IconFile className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] font-medium text-ink">{c.documentName}</span>
+                  {(c.page || c.outdated) && (
+                    <span className="block text-[11px] text-subtle">
+                      {c.page ? `Page ${c.page}` : ""}
+                      {c.outdated ? `${c.page ? " · " : ""}older version` : ""}
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -148,15 +157,10 @@ export function MessageView({ message, fresh = false, activeCitation = null, onC
   );
 }
 
-export function Avatar({ spinning = false }: { spinning?: boolean }) {
+export function Avatar() {
   return (
-    <div className="relative mt-0.5 h-8 w-8 shrink-0">
-      {spinning && (
-        <span className="absolute -inset-[3px] animate-spin-slow rounded-full bg-[conic-gradient(from_0deg,#818cf8,#67e8f9,#f0abfc,#818cf8)] opacity-90 blur-[1px]" />
-      )}
-      <span className="glass-strong relative flex h-8 w-8 items-center justify-center rounded-full">
-        <Sparkle className="h-4 w-4" />
-      </span>
-    </div>
+    <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center">
+      <Sparkle className="h-[18px] w-[18px]" />
+    </span>
   );
 }

@@ -84,9 +84,7 @@ export function finalizeAnswer(raw: string, passages: Passage[]): Answer {
 export function extractiveAnswer(passages: Passage[], excerpts: string[] = passages.map((p) => p.content)): Answer {
   const top = passages.slice(0, 3);
   return {
-    content:
-      "No language model is configured, so here are the most relevant passages from your documents, quoted exactly:\n\n" +
-      top.map((_p, i) => `> ${excerpts[i].split("\n").join("\n> ")} [${i + 1}]`).join("\n\n"),
+    content: top.map((_p, i) => `> ${excerpts[i].split("\n").join("\n> ")} [${i + 1}]`).join("\n\n"),
     citations: top.map((p, i) => toCitation(p, i + 1)),
     status: "extractive",
   };

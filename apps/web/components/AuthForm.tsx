@@ -46,30 +46,30 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   const input =
-    "h-11 w-full rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-aqua-300/60 focus:bg-white/[0.08] focus:ring-4 focus:ring-aqua-400/10";
+    "h-11 w-full rounded-full border border-line bg-surface px-4 text-sm text-ink placeholder:text-subtle outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10";
 
   return (
     <main className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-6 py-10 lg:grid-cols-[1.1fr_1fr]">
       <section className="hidden animate-fade-up lg:block">
         <Logo />
-        <h1 className="mt-10 text-5xl font-semibold leading-[1.1] tracking-tight text-white">
+        <h1 className="mt-10 text-5xl font-normal leading-[1.12] tracking-tight text-ink">
           Ask your documents.
           <br />
-          <span className="text-gradient animate-gradient-text">Trust every answer.</span>
+          Trust every answer.
         </h1>
-        <p className="mt-5 max-w-md text-base leading-relaxed text-slate-300">
-          Upload contracts, policies or notes and ask questions in plain language. DocChat answers only from what you uploaded, and shows
-          you where.
+        <p className="mt-5 max-w-md text-base leading-relaxed text-muted">
+          Upload contracts, policies or notes and ask questions in plain language. DocChat answers only from what you uploaded, and shows you
+          where.
         </p>
         <ul className="mt-10 space-y-5">
           {FEATURES.map(({ icon: Icon, title, text }, i) => (
             <li key={title} className="flex animate-fade-up gap-4" style={{ animationDelay: `${150 + i * 90}ms` }}>
-              <div className="glass flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-aqua-300">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-hover text-brand">
                 <Icon className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-medium text-white">{title}</p>
-                <p className="mt-0.5 text-sm text-slate-400">{text}</p>
+                <p className="text-sm font-medium text-ink">{title}</p>
+                <p className="mt-0.5 text-sm text-muted">{text}</p>
               </div>
             </li>
           ))}
@@ -80,14 +80,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <div className="mb-8 lg:hidden">
           <Logo />
         </div>
-        <form onSubmit={submit} className="glass rounded-3xl p-8">
-          <h2 className="text-2xl font-semibold tracking-tight text-white">{isSignup ? "Create your account" : "Welcome back"}</h2>
-          <p className="mt-1.5 text-sm text-slate-400">
+        <form onSubmit={submit} className="panel rounded-3xl p-8">
+          <h2 className="text-2xl font-medium tracking-tight text-ink">{isSignup ? "Create your account" : "Welcome back"}</h2>
+          <p className="mt-1.5 text-sm text-muted">
             {isSignup ? "It takes ten seconds. Your documents stay private to you." : "Sign in to pick up where you left off."}
           </p>
           <div className="mt-7 space-y-4">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-300">Email</span>
+              <span className="mb-1.5 block text-xs font-medium text-muted">Email</span>
               <input
                 type="email"
                 required
@@ -99,7 +99,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-300">Password</span>
+              <span className="mb-1.5 block text-xs font-medium text-muted">Password</span>
               <input
                 type="password"
                 required
@@ -113,10 +113,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             </label>
           </div>
           {error && (
-            <p
-              role="alert"
-              className="mt-4 animate-fade-in rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200"
-            >
+            <p role="alert" className="mt-4 animate-fade-in rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm text-danger">
               {error}
             </p>
           )}
@@ -131,9 +128,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               "Sign in"
             )}
           </Button>
-          <p className="mt-6 text-center text-sm text-slate-400">
+          <p className="mt-6 text-center text-sm text-muted">
             {isSignup ? "Already have an account? " : "New here? "}
-            <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-aqua-300 hover:text-aqua-400 hover:underline">
+            <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-brand hover:underline">
               {isSignup ? "Sign in" : "Create an account"}
             </Link>
           </p>
