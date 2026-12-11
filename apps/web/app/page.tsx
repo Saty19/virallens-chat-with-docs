@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CitationDrawer } from "@/components/CitationDrawer";
 import { ComposerAura } from "@/components/ComposerAura";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
@@ -34,9 +34,12 @@ const SUGGESTIONS = [
 
 function prettyModel(llm: string | null) {
   if (!llm) return "Quotes only";
-  const id = llm.split(":").pop() ?? llm;
+  const raw = llm.replace(/^(openai|gemini|anthropic):/, "");
+  const id = (raw.includes("/") ? raw.split("/").pop() : raw) ?? raw;
   return id
+    .replace(/:free$/i, "")
     .split(/[-_]/)
+    .filter(Boolean)
     .map((w) => (/^\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)))
     .join(" ")
     .replace(/^Gpt/, "GPT");
@@ -60,7 +63,7 @@ export default function Home() {
   const [docsOpen, setDocsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [dialog, confirm] = useConfirm();
-  const bottom = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
   const handleAuth = useCallback(
@@ -122,21 +125,26 @@ export default function Home() {
     setSelected((s) => new Set([...s].filter((id) => documents.some((d) => d.id === id))));
   }, [documents]);
 
-  useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, asking, stage]);
+  const pinToLatest = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, []);
+
+  useLayoutEffect(() => {
+    pinToLatest();
+  }, [messages, asking, stage, pinToLatest]);
 
   useEffect(() => {
-    if (!fresh) return;
-    const t = setInterval(() => {
-      bottom.current?.scrollIntoView({ block: "end" });
-    }, 250);
-    const stop = setTimeout(() => clearInterval(t), 4000);
-    return () => {
-      clearInterval(t);
-      clearTimeout(stop);
-    };
-  }, [fresh]);
+    const el = scroller.current;
+    if (!el || (!asking && !fresh)) return;
+    const target = el.firstElementChild ?? el;
+    const ro = new ResizeObserver(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(target);
+    return () => ro.disconnect();
+  }, [asking, fresh]);
 
   useEffect(() => {
     const el = input.current;
@@ -385,7 +393,6 @@ export default function Home() {
             aria-label="Your question"
             className="max-h-40 flex-1 resize-none bg-transparent py-2.5 text-[15px] text-ink outline-none placeholder:text-subtle disabled:cursor-not-allowed"
           />
-          <span className="hidden pb-2.5 pr-1 text-xs text-subtle sm:block">{prettyModel(llm)}</span>
           <button
             type="submit"
             aria-label="Ask"
@@ -453,8 +460,8 @@ export default function Home() {
         {firstAsk ? (
           <GeneratingCanvas stage={stage} />
         ) : (
-          <div key={conversationId ?? "new"} className="flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-3xl space-y-8 px-4 pb-40 pt-8 sm:px-6">
+          <div key={conversationId ?? "new"} ref={scroller} className="flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-3xl space-y-8 px-4 pb-44 pt-8 sm:px-6">
               {emptyChat && (
                 <div className="mx-auto mt-[12vh] max-w-xl text-center">
                   <h1 className="animate-fade-up text-[40px] font-medium leading-tight tracking-tight text-white sm:text-[44px]">
@@ -498,7 +505,6 @@ export default function Home() {
                 />
               ))}
               {asking && !firstAsk && <ThinkingIndicator stage={stage} light={light} />}
-              <div ref={bottom} />
             </div>
           </div>
         )}

@@ -22,10 +22,18 @@ const schema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_BASE_URL: z.string().default("https://api.openai.com/v1"),
   OPENAI_MODEL: z.string().default("gpt-4o-mini"),
+  // Tried in order when the primary model is rate-limited, empty, or down. Used for OpenRouter free models.
+  OPENAI_FALLBACK_MODELS: z.string().default(""),
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default("claude-3-5-haiku-latest"),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
+  // Comma-separated free Flash/Lite models tried if the primary is gone, rate-limited, or errors.
+  GEMINI_FALLBACK_MODELS: z
+    .string()
+    .default(
+      "gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.1-flash-lite",
+    ),
   // Optional. 0 turns reasoning off (faster, enough for grounded Q&A) on models that allow it;
   // some models reject 0, so it is only sent when set.
   GEMINI_THINKING_BUDGET: z.coerce.number().optional(),

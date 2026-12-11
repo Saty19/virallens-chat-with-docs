@@ -1,15 +1,30 @@
 "use client";
 
 import type { AskStage } from "@/lib/api";
-import { Sparkle, SparkleDots } from "./ui";
+import { Sparkle } from "./ui";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function label(stage: AskStage | null) {
-  if (!stage) return "Thinking…";
-  if (stage.stage === "searching") return "Searching your documents…";
-  if (stage.stage === "reading") return `Reading ${plural(stage.passages, "passage")} from ${plural(stage.documents, "document")}…`;
-  return "Writing your answer…";
+  if (!stage) return "Thinking";
+  if (stage.stage === "searching") return "Searching your documents";
+  if (stage.stage === "reading") return `Reading ${plural(stage.passages, "passage")} from ${plural(stage.documents, "document")}`;
+  return "Writing your answer";
+}
+
+/** Three dots that rise in turn. Sits after the status words. */
+function WritingDots({ light }: { light: boolean }) {
+  return (
+    <span className="inline-flex items-end gap-[5px] pb-0.5" aria-hidden>
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className={`h-[5px] w-[5px] rounded-full ${light ? "bg-[#5f6368]" : "bg-white"}`}
+          style={{ animation: "write-dot 1.15s ease-in-out infinite", animationDelay: `${i * 140}ms` }}
+        />
+      ))}
+    </span>
+  );
 }
 
 export function PremiumLoader({ text }: { text: string }) {
@@ -45,22 +60,22 @@ export function GeneratingCanvas({ stage }: { stage: AskStage | null }) {
   return <PremiumLoader text={label(stage)} />;
 }
 
-/** Compact inline thinking row used once a conversation already has messages. */
+/** Compact status once a conversation already has messages. The motion follows the words. */
 export function ThinkingIndicator({ stage, light = false }: { stage: AskStage | null; light?: boolean }) {
   return (
-    <div className="flex animate-fade-up gap-3" aria-live="polite">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
-        <SparkleDots className={light ? "text-muted" : "text-white/80"} />
-      </div>
-      <div className="min-w-0 max-w-[85%] flex-1">
-        <p key={label(stage)} className={`animate-fade-up text-sm ${light ? "text-muted" : "text-white/80"}`}>
-          {label(stage)}
-        </p>
-        <div className="mt-4 space-y-2.5" aria-hidden>
-          <div className="skeleton h-3 w-[92%] rounded-full" />
-          <div className="skeleton h-3 w-[78%] rounded-full" />
-          <div className="skeleton h-3 w-[54%] rounded-full" />
-        </div>
+    <div className="animate-fade-up" aria-live="polite">
+      <p key={label(stage)} className={`flex items-center gap-2.5 text-sm ${light ? "text-muted" : "text-white/85"}`}>
+        <span>{label(stage)}</span>
+        <WritingDots light={light} />
+      </p>
+      <div
+        className={`mt-3.5 h-[3px] w-36 overflow-hidden rounded-full ${light ? "bg-[#e8eaed]" : "bg-white/15"}`}
+        aria-hidden
+      >
+        <span
+          className={`block h-full w-2/5 rounded-full ${light ? "bg-[#80868b]" : "bg-white/70"}`}
+          style={{ animation: "write-sweep 1.35s ease-in-out infinite" }}
+        />
       </div>
     </div>
   );

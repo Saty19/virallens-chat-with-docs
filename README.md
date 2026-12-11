@@ -12,7 +12,7 @@ OpenAI (or OpenAI-compatible), Anthropic or Gemini can be plugged in for generat
 **For reviewers:** how to run → [Run it](#run-it) · decisions and trade-offs → [below](#decisions-and-trade-offs) ·
 what I left out → [not built](#what-i-chose-not-to-build-and-why) · risks → [Biggest risks](#biggest-risks) ·
 AI setup (CLAUDE.md, prompts, one place the AI was wrong) → [`CLAUDE.md`](CLAUDE.md), [`docs/AI_SETUP.md`](docs/AI_SETUP.md) ·
-demo → [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
+demo → [`docs/docchat-walkthrough.mp4`](docs/docchat-walkthrough.mp4) (script: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)).
 
 ---
 
@@ -96,11 +96,7 @@ The web app calls `POST /api/chat/stream`, which sends NDJSON progress events as
 (`searching`, `reading` *n* passages from *m* documents, `writing`) and then the checked answer.
 `POST /api/chat` returns the same answer in one response.
 
-**The interface** is a dark glass design (frosted panels over a slow colour mesh). It shows the
-real stages while an answer is prepared, reveals the answer word by word, renders tables and
-lists from a small safe Markdown subset (React elements only, never HTML), and opens citations
-in a side drawer with document, version, page and the exact passage. Animations respect
-`prefers-reduced-motion`. On narrow screens the side panels slide in.
+**The interface** is a light workspace over an animated blue field (a small WebGL shader). The field stays up while the chat is empty and fades to a plain light page once an answer is on screen, so the answer is easy to read. Documents open in a modal over the chat: one row per file, drag-and-drop to add, drop on a row to upload a new version. While an answer is prepared the app shows the real stages, then reveals the checked answer word by word. Tables and lists come from a small safe Markdown subset (React elements only, never HTML). Citations open in a side drawer with document, version, page and the exact passage. Animations respect `prefers-reduced-motion`. On narrow screens the sidebar slides in.
 
 ---
 

@@ -1,4 +1,9 @@
-# Demo video script (about 3–4 minutes)
+# Demo video
+
+Recorded walkthrough: [`docchat-walkthrough.mp4`](docchat-walkthrough.mp4) (about 2 minutes 30 seconds). The product portion is a real-time screen recording. The decision cards play after it, also at normal speed.
+The first part is the product. The last part is the decision defended below, which the brief asks for after the demo.
+
+Script the recording follows (about 3–4 minutes):
 
 Setup: `npm run up`, open http://localhost:3000. Optionally set an API key in `.env` to show generated answers.
 
