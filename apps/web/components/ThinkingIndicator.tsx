@@ -46,14 +46,14 @@ export function GeneratingCanvas({ stage }: { stage: AskStage | null }) {
 }
 
 /** Compact inline thinking row used once a conversation already has messages. */
-export function ThinkingIndicator({ stage }: { stage: AskStage | null }) {
+export function ThinkingIndicator({ stage, light = false }: { stage: AskStage | null; light?: boolean }) {
   return (
     <div className="flex animate-fade-up gap-3" aria-live="polite">
       <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
-        <SparkleDots />
+        <SparkleDots className={light ? "text-muted" : "text-white/80"} />
       </div>
       <div className="min-w-0 max-w-[85%] flex-1">
-        <p key={label(stage)} className="animate-fade-up text-sm text-white/80">
+        <p key={label(stage)} className={`animate-fade-up text-sm ${light ? "text-muted" : "text-white/80"}`}>
           {label(stage)}
         </p>
         <div className="mt-4 space-y-2.5" aria-hidden>

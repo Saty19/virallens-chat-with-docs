@@ -104,7 +104,7 @@ export function SparkleDots({ className = "" }: { className?: string }) {
         <svg
           key={i}
           viewBox="0 0 12 12"
-          className="h-3 w-3 animate-spark text-white/80"
+          className="h-3 w-3 animate-spark"
           style={{ animationDelay: `${i * 180}ms` }}
         >
           <path fill="currentColor" d="M6 0l1.2 4.4L6 6 4.8 4.4ZM12 6l-4.4 1.2L6 6l1.2-1.6ZM6 12l-1.2-4.4L6 6l1.2 1.6ZM0 6l4.4-1.2L6 6 4.8 7.2Z" />

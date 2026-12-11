@@ -247,6 +247,7 @@ export default function Home() {
   const processing = documents.some((d) => d.status === "processing");
   const emptyChat = messages.length === 0 && !asking;
   const firstAsk = asking && messages.filter((m) => m.role === "assistant").length === 0;
+  const light = messages.some((m) => m.role === "assistant");
 
   const navItem = (active: boolean, onClick: () => void, icon: ReactNode, label: string) => (
     <button
@@ -401,14 +402,30 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setDocsOpen(false)}
-            className={`rounded-full px-4 py-1.5 text-sm ${!docsOpen ? "bg-white/20 font-medium text-white" : "text-white/70 hover:bg-white/10"}`}
+            className={`rounded-full px-4 py-1.5 text-sm ${
+              !docsOpen
+                ? light
+                  ? "bg-hover font-medium text-ink"
+                  : "bg-white/20 font-medium text-white"
+                : light
+                  ? "text-muted hover:bg-hover"
+                  : "text-white/70 hover:bg-white/10"
+            }`}
           >
             Chat
           </button>
           <button
             type="button"
             onClick={openDocs}
-            className={`rounded-full px-4 py-1.5 text-sm ${docsOpen ? "bg-white/20 font-medium text-white" : "text-white/70 hover:bg-white/10"}`}
+            className={`rounded-full px-4 py-1.5 text-sm ${
+              docsOpen
+                ? light
+                  ? "bg-hover font-medium text-ink"
+                  : "bg-white/20 font-medium text-white"
+                : light
+                  ? "text-muted hover:bg-hover"
+                  : "text-white/70 hover:bg-white/10"
+            }`}
           >
             Documents
           </button>
@@ -418,11 +435,14 @@ export default function Home() {
   );
 
   return (
-    <div className="flex h-screen animate-fade-in overflow-visible bg-transparent">
+    <div className="relative flex h-screen animate-fade-in overflow-visible bg-transparent">
       {dialog}
-      <div className="hidden w-[268px] shrink-0 animate-fade-up md:block">{nav}</div>
+      <div
+        className={`pointer-events-none absolute inset-0 z-[1] bg-[#f8f9fa] transition-opacity duration-1000 ease-out ${light ? "opacity-100" : "opacity-0"}`}
+      />
+      <div className="relative z-10 hidden w-[268px] shrink-0 animate-fade-up md:block">{nav}</div>
 
-      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-visible">
+      <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-visible">
         <header className="flex items-center gap-2 px-3 py-2 md:hidden">
           <IconButton label="Open menu" onClick={() => setShowNav(true)}>
             <IconMenu />
@@ -471,12 +491,13 @@ export default function Home() {
                 <MessageView
                   key={m.id}
                   message={m}
+                  light={light}
                   fresh={m.id === fresh}
                   activeCitation={citation?.messageId === m.id ? citation.n : null}
                   onCite={(c) => setCitation({ ...c, messageId: m.id })}
                 />
               ))}
-              {asking && !firstAsk && <ThinkingIndicator stage={stage} />}
+              {asking && !firstAsk && <ThinkingIndicator stage={stage} light={light} />}
               <div ref={bottom} />
             </div>
           </div>

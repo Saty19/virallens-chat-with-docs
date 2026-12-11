@@ -105,7 +105,7 @@ export function RichText({ text, onCite, active = null }: { text: string; onCite
               .filter((l) => l.trim().length && !/^(?:\.{3}|…|⋯)$/.test(l.trim()));
             if (!lines.length) return null;
             return (
-              <blockquote key={k} className="whitespace-pre-wrap border-l-2 border-white/40 pl-4 text-[15px] leading-[1.7] text-inherit">
+              <blockquote key={k} className="whitespace-pre-wrap border-l-2 border-current/30 pl-4 text-[15px] leading-[1.7] text-inherit">
                 {inline(lines.join("\n"), onCite, active, k)}
               </blockquote>
             );

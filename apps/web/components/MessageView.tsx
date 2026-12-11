@@ -41,12 +41,13 @@ function useReveal(text: string, enabled: boolean) {
 
 interface Props {
   message: Message;
+  light?: boolean;
   fresh?: boolean;
   activeCitation?: number | null;
   onCite: (c: Citation) => void;
 }
 
-export function MessageView({ message, fresh = false, activeCitation = null, onCite }: Props) {
+export function MessageView({ message, light = false, fresh = false, activeCitation = null, onCite }: Props) {
   const body = displayContent(message);
   const { visible, done } = useReveal(body, fresh && message.role === "assistant");
   const [copied, setCopied] = useState(false);
@@ -81,10 +82,10 @@ export function MessageView({ message, fresh = false, activeCitation = null, onC
       <div className="flex animate-fade-up gap-3.5">
         <Avatar />
         <div className="min-w-0 flex-1 pt-0.5">
-          <p className="flex items-center gap-2 text-[15px] font-medium text-white">
-            <IconSearch className="h-4 w-4 text-white/70" /> Not in your documents
+          <p className={`flex items-center gap-2 text-[15px] font-medium ${light ? "text-ink" : "text-white"}`}>
+            <IconSearch className={`h-4 w-4 ${light ? "text-muted" : "text-white/70"}`} /> Not in your documents
           </p>
-          <p className="mt-2 text-[15.5px] leading-relaxed text-white/75">{visible}</p>
+          <p className={`mt-2 text-[15.5px] leading-relaxed ${light ? "text-muted" : "text-white/75"}`}>{visible}</p>
         </div>
       </div>
     );
@@ -100,7 +101,9 @@ export function MessageView({ message, fresh = false, activeCitation = null, onC
               ? "italic text-muted"
               : message.status === "error"
                 ? "rounded-2xl bg-red-50 px-4 py-3 text-danger"
-                : "text-white"
+                : light
+                  ? "text-ink"
+                  : "text-white"
           }
         >
           <RichText text={visible} onCite={cite} active={activeCitation} />
@@ -113,11 +116,15 @@ export function MessageView({ message, fresh = false, activeCitation = null, onC
               type="button"
               onClick={() => void copy()}
               aria-label={copied ? "Copied" : "Copy answer"}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/50 opacity-0 transition hover:bg-white/10 hover:text-white group-hover/msg:opacity-100 focus-visible:opacity-100"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg opacity-0 transition group-hover/msg:opacity-100 focus-visible:opacity-100 ${
+                light ? "text-subtle hover:bg-hover hover:text-ink" : "text-white/50 hover:bg-white/10 hover:text-white"
+              }`}
             >
               {copied ? <IconCheck className="h-4 w-4" /> : <IconCopy className="h-4 w-4" />}
             </button>
-            {message.status === "extractive" && <span className="text-[12px] text-white/60">Quoted from your documents</span>}
+            {message.status === "extractive" && (
+              <span className={`text-[12px] ${light ? "text-subtle" : "text-white/60"}`}>Quoted from your documents</span>
+            )}
             {message.status === "unverified" && (
               <span className="inline-flex items-center gap-1 text-[12px] text-warn">
                 <IconAlert className="h-3.5 w-3.5" /> No sources
